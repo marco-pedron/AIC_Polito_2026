@@ -1,6 +1,6 @@
 \chapter{DarkVec: NLP per scoprire gli scanner di Internet}
 \label{cap:darkvec}
-\fonti{\rif{2026-11-23}{23/11}}{8-Darkvec, pp.\ 1--90}
+\fonti{\rif{2026-11-23}{23/11}, \rif{2026-11-24}{24/11}}{8-Darkvec, pp.\ 1--90}
 
 DarkVec è il caso di studio con cui il corso applica Word2Vec (cap.~\ref{cap:word2vec}) a un problema di cybersecurity: capire
 \textbf{chi scandisce Internet} a partire dal traffico che arriva a una darknet. Gli IP sorgente si trattano come parole, il traffico
@@ -93,47 +93,80 @@ frequenta (\rif{2026-11-23}{23/11}). In una darknet:
 \end{itemize}
 
 \subsection{Il traffico come testo}
-\dacompletare{Questa sezione e le seguenti seguono le slide (pp.~50--90); il docente le spiega nella lezione del 24/11,
-da integrare quando sarà disponibile la registrazione.}
-
-Il traffico raccolto in un mese è una tabella con timestamp, IP sorgente, porta di destinazione e protocollo (slide 8, pp.~50--62).
-DarkVec lo modella come un insieme di documenti:
+Il traffico raccolto in un mese è una tabella con timestamp, IP sorgente, porta di destinazione e protocollo (slide 8, pp.~50--62);
+l'implementazione originale considera solo il \textbf{TCP} (\rif{2026-11-24}{24/11}). DarkVec lo modella come un insieme di documenti:
 \begin{itemize}
   \item gli \textbf{IP sorgente} sono le \textbf{parole};
-  \item la \textbf{sequenza degli IP} in ordine di arrivo è una \textbf{frase}.
+  \item la \textbf{sequenza degli IP} in ordine di arrivo, dentro un intervallo di tempo, è una \textbf{frase}. L'ampiezza
+        dell'intervallo è un iperparametro, come il contesto di Word2Vec (il docente cita un'ora).
 \end{itemize}
 Una sola frase con tutto il traffico però mette vicini IP che non hanno niente in comune: un IP che sonda la porta 22 (SSH) può
-arrivare subito dopo uno che sonda la 445 (SMB). Le \textbf{porte contano}: per questo si costruisce \textbf{una frase per servizio}
-(porta/protocollo). Così IP1 e IP4, che sondano entrambi la 22/TCP, finiscono nello stesso contesto; IP2 e IP3, sulla 445/TCP, in un
-altro. Si scartano gli IP con meno di 10 pacchetti al giorno.
+arrivare subito dopo uno che sonda la 445 (SMB). Un flusso non è solo \emph{chi} arriva e \emph{quando}, ma anche \emph{cosa vuole}:
+le \textbf{porte contano}. Per questo si costruisce \textbf{una frase per servizio} (porta/protocollo). Così IP1 e IP4, che sondano
+entrambi la 22/TCP, finiscono nello stesso contesto; IP2 e IP3, sulla 445/TCP, in un altro. Uno scanner che sonda più porte compare in
+più frasi, e i suoi vicini in ciascuna diventano vicini comuni.
+
+\begin{nota}[niente feature engineering (\rif{2026-11-24}{24/11})]
+Non si costruiscono feature a mano (tempi di interarrivo, conteggi di co-occorrenza\ldots): basta un ``tocco gentile'' di
+preprocessing, raggruppare per periodo e per servizio, e il resto lo impara la rete, come nei lab dove le feature erano già date.
+Se due IP compaiono spesso con gli stessi vicini, i loro embedding si avvicinano: in una proiezione t-SNE come quella del Lab~3, IP1
+dovrebbe cadere vicino a IP4 e lontano da IP3.
+\end{nota}
+
+Su un mese gli IP distinti partono da oltre $10^4$ al giorno e crescono. Tenerli tutti vorrebbe dire tenere anche il rumore (chi
+arriva per caso o per errore): si scartano gli IP con meno di 10 pacchetti (slide 8, p.~62).
+\begin{verifica}
+La slide dice ``meno di 10 pacchetti al giorno''; in aula il docente parla di almeno 10 pacchetti nell'intero periodo. Fa fede la
+slide, da confermare sull'articolo.
+\end{verifica}
 
 \subsection{La pipeline}
 Raccolta dei dati $\rightarrow$ preprocessing (frasi di IP per servizio) $\rightarrow$ \textbf{DarkVec} (skip-gram, self-supervised)
-$\rightarrow$ \textbf{task finale} non supervisionato (slide 8, pp.~64--69). Il docente fa notare che è la stessa struttura delle
-pipeline dei lab. Nell'articolo ogni IP diventa un punto in uno spazio a $V$ dimensioni: le coppie (input, predizione) dello
-skip-gram si costruiscono dentro una finestra $[-c, +c]$ attorno a ogni IP, separatamente per ogni servizio.
+$\rightarrow$ \textbf{task finale} non supervisionato (slide 8, pp.~63--69). Il docente fa notare che è la stessa struttura delle
+pipeline dei lab, e che sostituire DarkVec con un modello più complesso non cambierebbe lo schema. Nella figura dell'articolo
+ogni servizio ha le sue frasi; le coppie (input, predizione) dello skip-gram si costruiscono dentro una finestra $[-c, +c]$ attorno a
+ogni IP, e dove la finestra esce dalla frase si usa un padding (\code{0.0.0.0}): anche essere il primo IP di una sequenza è
+un'informazione. Il risultato è un punto per IP in uno spazio a $V$ dimensioni.
+
+La verità di base esiste solo per una parte: gli scanner \textbf{benigni} (Google, Censys) pubblicano i propri IP, e si possono usare
+per valutare quanto bene il clustering li raggruppa. Per i \textbf{malevoli} resta l'analisi non supervisionata.
 
 % =====================================================================
 \section{Il task finale: clustering degli scanner}
-Nell'articolo (slide 8, pp.~72--73): DarkVec addestrato su un mese di traffico (circa 100\,000 IP, 486 milioni di skip-gram), poi
-\textbf{clustering} degli embedding dell'ultimo giorno con l'algoritmo di \textbf{Louvain} (rilevamento di comunità su grafi). Due
-scenari:
+Nell'articolo (slide 8, pp.~70--73): DarkVec addestrato su un mese di traffico (circa 100\,000 IP, 486 milioni di skip-gram: ogni IP
+compare in molte frasi e i numeri esplodono), poi \textbf{clustering} degli embedding dell'ultimo giorno con l'algoritmo di
+\textbf{Louvain} (rilevamento di comunità su grafi), più sofisticato di quelli visti nel corso. Due scenari, raccontati in aula
+(\rif{2026-11-24}{24/11}):
 \begin{itemize}
-  \item \textbf{A}: gli IP degli scanner sono noti (es.\ quelli di un progetto di scansione come Censys): i cluster mostrano gruppi di
-        IP con attività regolari e coordinate nel tempo;
-  \item \textbf{B}: gli IP non sono noti: compaiono di continuo IP nuovi.
+  \item \textbf{A, IP noti}: tutti gli IP appartengono al progetto di scansione Censys, ma non arrivano insieme. Sono attivi dal
+        giorno~20 al~30, a gruppi che si danno il cambio e che contattano porte diverse. Colorando gli IP con il cluster assegnato, i
+        gruppi emergono come bande distinte: è un \textbf{controllo di sanità} e una caratterizzazione del progetto (quali gruppi
+        lavorano insieme, su quali servizi).
+  \item \textbf{B, IP ignoti}: gli IP di uno stesso cluster non erano segnalati da nessuna parte. Disegnandoli nel tempo (una riga per
+        IP, un punto nei giorni in cui è presente) si vedono un nucleo di IP sempre presenti e un'\textbf{impennata} tra il giorno~3 e
+        il giorno~6: una campagna che parte, cresce molto in fretta e poi rallenta, con riprese occasionali. Nessuno dice che è un
+        attacco, ma tanti IP che arrivano insieme, in fretta, chiedendo le stesse cose su traffico non richiesto sono molto sospetti.
+        Confrontati in seguito con fonti esterne di threat intelligence (CTI), alcuni risultavano segnalati come malevoli.
 \end{itemize}
+\begin{nota}[pensiero veloce]
+Un modello linguistico su 486 milioni di punti impiegherebbe un mese, e intanto arriva il mese successivo. DarkVec in inferenza sono
+due piccole reti (le tabelle di embedding dello skip-gram): l'analisi scala quasi in tempo reale. Per il docente è il motivo per cui
+DarkVec è un ottimo esempio di AI applicata (\rif{2026-11-24}{24/11}).
+\end{nota}
 
 % =====================================================================
 \section{Il limite di Word2Vec e i-DarkVec}
-Il problema delle parole nuove (cap.~\ref{cap:word2vec}) qui è centrale (slide 8, p.~76):
+Il problema delle parole nuove (cap.~\ref{cap:word2vec}) qui è centrale (slide 8, pp.~74--76):
 \begin{itemize}
-  \item Word2Vec impara solo le parole viste in training: non sa rappresentare parole (IP) nuove, e di scanner nuovi se ne vedono
-        ogni giorno;
+  \item Word2Vec impara solo le parole viste in training: un IP nuovo non ha una riga nella matrice degli embedding, quindi non c'è
+        niente da moltiplicare. Di scanner nuovi se ne vedono ogni giorno;
   \item nel linguaggio il significato di una parola cambia raramente, mentre uno scanner può cambiare comportamento in fretta;
-  \item non si può riaddestrare da zero ogni volta che compare qualcosa di nuovo.
+  \item non si può riaddestrare da zero su centinaia di milioni di esempi ogni volta che compare qualcosa di nuovo.
 \end{itemize}
-\textbf{i-DarkVec} passa da un addestramento unico a uno \textbf{incrementale} (slide 8, pp.~77--83):
+\textbf{i-DarkVec} passa da un addestramento unico a uno \textbf{incrementale} (slide 8, pp.~77--83). L'idea: il vecchio modello non
+basta così com'è, ma la conoscenza già acquisita fa da \textbf{ancora}. Se un IP nuovo compare nelle stesse frasi di IP noti, o si
+comporta come loro, il suo embedding cadrà nella stessa regione, come un sinonimo mai visto che compare negli stessi contesti della
+parola che già si conosce.
 \begin{center}
 \small
 \begin{tabularx}{\textwidth}{X X}
@@ -143,36 +176,47 @@ Il problema delle parole nuove (cap.~\ref{cap:word2vec}) qui è centrale (slide 
 documenti con tutto il traffico osservato & traffico diviso in \textbf{batch giornalieri}, documenti per ogni giorno\\
 embedding imparati in un solo passaggio (un mese di dati) & embedding aggiornati giorno per giorno, usando quelli già noti come
 \textbf{ancore}\\
+vocabolario fisso a fine training & ogni giorno si aggiungono le voci degli IP nuovi e si tolgono quelle degli IP che non compaiono
+più (vocabolario a budget fisso); gli altri pesi si conservano\\
 --- & si continua ad aggiornare quando arriva traffico nuovo, sfruttando quanto già imparato, senza ripartire da zero\\
 \bottomrule
 \end{tabularx}
 \end{center}
-Secondo la slide i risultati sono di fatto gli stessi che si otterrebbero con DarkVec.
+Secondo l'articolo, le predizioni sull'ultimo giorno sono di fatto le stesse che si otterrebbero riaddestrando DarkVec da capo.
 
 % =====================================================================
 \section{Conclusioni del docente}
-DarkVec è un esempio di ciò di cui tratta il corso (slide 8, p.~89): conoscere il problema reale (esperti di cybersecurity), imparare
-tecniche e buone pratiche di AI, applicarle al problema. Domande aperte:
+DarkVec è un esempio di ciò di cui tratta il corso (slide 8, pp.~84--89): conoscere il problema reale (esperti di cybersecurity),
+imparare tecniche e buone pratiche di AI, applicarle al problema scegliendo lo strumento giusto. Domande aperte:
 \begin{itemize}
-  \item cosa succede con gli IP nuovi (per esempio quelli del mese dopo)? $\rightarrow$ i-DarkVec;
+  \item cosa succede con gli IP nuovi (per esempio quelli del mese dopo)? $\rightarrow$ i-DarkVec: sulla darknet del Politecnico il
+        modello si può aggiornare ogni giorno;
   \item si può trasferire la conoscenza da una rete all'altra (embedding imparati sulla darknet del Politecnico usati su una darknet
-        brasiliana)? $\rightarrow$ embedding federati e incrementali.
+        brasiliana)? Si condivide il modello, non i dati: un tema che tocca privacy e federated learning $\rightarrow$ embedding
+        federati e incrementali.
 \end{itemize}
-\begin{esame}[possibile domanda d'esame (slide 8, p.~89)]
-DarkVec impara dalla \textbf{co-occorrenza temporale} degli scanner. Funzionerebbe sul traffico di tutti i giorni?
+\begin{esame}[possibile domanda d'esame (slide 8, p.~89; \rif{2026-11-24}{24/11})]
+DarkVec impara dalla \textbf{co-occorrenza temporale} degli scanner. Funzionerebbe sul traffico di tutti i giorni?\\
+La risposta del docente: \textbf{no}. Il metodo si regge sull'ipotesi del \textbf{traffico non richiesto}: in una darknet chi arriva
+non dovrebbe esserci, e arrivare in compagnia, con costanza, è sospetto. Mettendo un sensore sul traffico ordinario quell'ipotesi
+cade.
 \end{esame}
-\begin{integrazione}[uno spunto di risposta]
-In una darknet ogni pacchetto è non richiesto e gli scanner coordinati arrivano insieme sugli stessi servizi, quindi stare vicini nel
-tempo dice qualcosa sul comportamento. Nel traffico ordinario la vicinanza temporale è dominata da utenti e servizi legittimi che non
-hanno nulla in comune: l'ipotesi va verificata, e probabilmente servono contesti diversi (per esempio sessioni dello stesso host).
+\begin{integrazione}[per sviluppare la risposta]
+Nel traffico ordinario la vicinanza temporale è dominata da utenti e servizi legittimi che non hanno nulla in comune, e i flussi sono
+in gran parte richiesti (risposte, sessioni). Per usare un'idea simile bisognerebbe scegliere un contesto diverso, per esempio le
+sessioni di uno stesso host.
 \end{integrazione}
-Una demo è disponibile sul GitHub del docente (\code{MatteoBoffa/DarkVec\_Demo}).
+Una demo è disponibile sul GitHub del docente (\code{MatteoBoffa/DarkVec\_Demo}); in fondo alle slide c'è anche il link a una sua
+lezione sul ``pensiero veloce e lento'' in un formato sperimentale.
 
 \begin{sintesi}
 \begin{itemize}
   \item Darknet = IP senza servizi: ricevono solo traffico non richiesto. Dati enormi, categorici, senza label, molto dinamici.
   \item DarkVec = Word2Vec sul traffico: IP = parola, sequenza di IP per servizio = frase; ipotesi della co-occorrenza temporale.
   \item Skip-gram $\rightarrow$ un embedding per IP $\rightarrow$ clustering (Louvain) per trovare gruppi di scanner coordinati.
-  \item Limite: IP nuovi fuori vocabolario e comportamenti che cambiano $\rightarrow$ i-DarkVec, embedding aggiornati ogni giorno.
+  \item Risultati: gruppi coerenti tra gli scanner noti (Censys) e campagne sospette tra gli IP ignoti, in tempi quasi reali.
+  \item Limite: IP nuovi fuori vocabolario e comportamenti che cambiano $\rightarrow$ i-DarkVec, embedding aggiornati ogni giorno
+        a partire da quelli noti (ancore).
+  \item Vale solo sul traffico \textbf{non richiesto}: sul traffico ordinario l'ipotesi della co-occorrenza cade.
 \end{itemize}
 \end{sintesi}

@@ -525,6 +525,126 @@ Quale limite di Word2Vec affronta i-DarkVec?
 \end{opzioni}
 \end{domanda}
 
+\begin{domanda}[DarkVec]\label{quiz:m52}
+Un'azienda vuole applicare DarkVec al traffico della propria rete interna per trovare gruppi di host sospetti. Secondo il docente:
+\begin{opzioni}
+  \item funziona meglio che sulla darknet, perché il traffico è più ricco;
+  \item non è adatto: il metodo si regge sull'ipotesi del traffico non richiesto, che sul traffico ordinario non vale;
+  \item funziona solo se si usa CBOW invece dello skip-gram;
+  \item funziona solo con i-DarkVec.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[seq2seq]\label{quiz:m53}
+In un encoder-decoder basato su LSTM, perché la traduzione delle frasi lunghe peggiora?
+\begin{opzioni}
+  \item Perché l'encoder elabora tutte le parole in parallelo e perde l'ordine.
+  \item Perché il decoder vede solo un unico stato che deve riassumere tutta la frase, e la LSTM tende a dimenticarne l'inizio.
+  \item Perché il vocabolario del decoder è troppo piccolo.
+  \item Perché la cross-entropy non funziona sulle sequenze.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[autoregressivo]\label{quiz:m54}
+Cosa significa che il decoder di un Transformer è \emph{autoregressivo}?
+\begin{opzioni}
+  \item Che i suoi pesi si aggiornano da soli senza backpropagation.
+  \item Che genera tutta la frase in un solo passo.
+  \item Che genera un token alla volta, usando come input i token che ha già prodotto.
+  \item Che predice l'input a partire dall'output, come un autoencoder.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[self-attention]\label{quiz:m55}
+Le matrici $W^Q$, $W^K$, $W^V$ della self-attention sono:
+\begin{opzioni}
+  \item fissate dal progettista in base alla lingua;
+  \item apprese: inizializzate a caso e addestrate insieme al resto della rete;
+  \item gli embedding di Word2Vec calcolati prima del training;
+  \item le stesse in tutti i layer e in tutte le teste.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[self-attention]\label{quiz:m56}
+Una frase di 10 token ha embedding $X$ di forma $10 \times 512$ e $W^Q$, $W^K$ hanno forma $512 \times 64$. Che forma hanno $Q$ e $QK^\top$?
+\begin{opzioni}
+  \item $512 \times 64$ e $512 \times 512$.
+  \item $10 \times 64$ e $10 \times 10$.
+  \item $10 \times 512$ e $10 \times 10$.
+  \item $64 \times 10$ e $64 \times 64$.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[cross-attention]\label{quiz:m57}
+Nella cross-attention (encoder-decoder attention) del Transformer:
+\begin{opzioni}
+  \item query, key e value vengono tutti dall'encoder;
+  \item le query vengono dall'encoder, key e value dal decoder;
+  \item le query vengono dal decoder, key e value dagli embedding finali dell'encoder;
+  \item query, key e value vengono dal decoder, ma con una maschera.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[multi-head]\label{quiz:m58}
+Perché il Transformer usa più teste di attention?
+\begin{opzioni}
+  \item Per ridurre il numero di parametri.
+  \item Perché con una sola testa ogni parola tende a guardare soprattutto sé stessa: più teste, con matrici proprie, danno più punti di vista, poi uniti da una proiezione appresa.
+  \item Per elaborare frasi di lingue diverse in parallelo.
+  \item Per sostituire la feed-forward di ogni layer.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[positional embedding]\label{quiz:m59}
+In ``The dad watches tv; later, the dad walks the dog'', perché serve il positional embedding?
+\begin{opzioni}
+  \item Perché le due occorrenze di \emph{dad} hanno significati opposti.
+  \item Perché il Transformer elabora tutti i token in parallelo: senza informazione sulla posizione le due occorrenze di \emph{dad} partirebbero dallo stesso vettore e l'ordine andrebbe perso.
+  \item Perché la self-attention funziona solo su frasi corte.
+  \item Perché il tokenizer non distingue le maiuscole.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[costo]\label{quiz:m60}
+Perché un Transformer ha un contesto massimo (512 token per BERT)?
+\begin{opzioni}
+  \item Perché il vocabolario del tokenizer ha 512 voci.
+  \item Perché la self-attention confronta ogni token con tutti gli altri ($O(N^2)$) e le posizioni sono un insieme finito.
+  \item Perché oltre 512 token i gradienti svaniscono come nelle LSTM.
+  \item Perché le GPU non gestiscono matrici più grandi di 512.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[Transformer]\label{quiz:m61}
+Come è addestrato il Transformer originale (2017)?
+\begin{opzioni}
+  \item Self-supervised su Wikipedia, mascherando il 15\% delle parole.
+  \item In modo supervisionato su coppie di frasi (originale, traduzione): classificazione della parola successiva con cross-entropy, backpropagation su tutta la rete.
+  \item Con la MSE tra frase in input e frase ricostruita.
+  \item Con il reinforcement learning sulle preferenze degli utenti.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[tokenizer]\label{quiz:m62}
+Perché i modelli linguistici usano token \emph{subword} invece di parole intere o caratteri?
+\begin{opzioni}
+  \item Perché i subword occupano meno memoria dei caratteri sul disco.
+  \item Le parole intere danno un vocabolario enorme e parole fuori vocabolario; i caratteri sprecano il contesto e non portano semantica. I subword limitano il vocabolario e compongono le parole rare con pezzi noti.
+  \item Perché i subword rendono inutile il positional embedding.
+  \item Perché con i subword non serve più il pre-training.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[tokenizer]\label{quiz:m63}
+Quale di queste operazioni \textbf{non} è svolta dal tokenizer?
+\begin{opzioni}
+  \item Dividere il testo in token.
+  \item Mappare ogni token nel suo \code{input\_id}.
+  \item Troncare le frasi troppo lunghe e aggiungere padding con la relativa attention mask.
+  \item Calcolare gli embedding contestuali dei token.
+\end{opzioni}
+\end{domanda}
+
 \section{Vero o falso}
 Come all'esame: risposta giusta = punto, risposta sbagliata = piccola penalità. Se non sei sicuro,
 valuta se rischiare. Per ogni affermazione indica V o F.
@@ -607,6 +727,18 @@ Gruppo H -- NLP e DarkVec.
   \item Una finestra di contesto $c$ più grande porta più informazione ma richiede più calcolo. \hfill V\quad F
   \item Word2Vec produce embedding contestuali: la stessa parola ha vettori diversi in frasi diverse. \hfill V\quad F
   \item In DarkVec l'ipotesi è che gli IP che compaiono insieme nel tempo sugli stessi servizi abbiano un comportamento simile. \hfill V\quad F
+\end{enumerate}
+\end{domanda}
+
+\begin{domanda}[vero/falso -- Transformer e tokenizer]\label{quiz:vfI}
+Gruppo I -- Transformer e tokenizer.
+\begin{enumerate}[label=I\arabic*.,nosep,leftmargin=2.6em]
+  \item L'encoder del Transformer elabora le parole una alla volta, come una LSTM. \hfill V\quad F
+  \item Con la self-attention lo stesso token può avere embedding diversi in frasi diverse. \hfill V\quad F
+  \item In inferenza anche il decoder genera tutte le parole in parallelo. \hfill V\quad F
+  \item Il tokenizer di BERT si può usare senza problemi con un modello GPT. \hfill V\quad F
+  \item Le teste della multi-head attention partono da inizializzazioni diverse e possono concentrarsi su aspetti diversi dell'input. \hfill V\quad F
+  \item L'attention mask prodotta dal tokenizer serve a ignorare i token di padding. \hfill V\quad F
 \end{enumerate}
 \end{domanda}
 
@@ -818,6 +950,54 @@ Gruppo H -- NLP e DarkVec.
 \textbf{(b)}. (cap.~\ref{cap:darkvec}, slide 8)
 \end{soluzione}
 
+\begin{soluzione}[Domanda~\ref{quiz:m52}]
+\textbf{(b)}. ``Possibile domanda d'esame'': in una darknet chi arriva non dovrebbe esserci, quindi arrivare insieme e con costanza è sospetto; nel traffico ordinario no. (rif.\ \rif{2026-11-24}{24/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m53}]
+\textbf{(b)}. Un solo stato $c$ e una memoria che dimentica: ``garbage in, garbage out''. La (a) descrive il Transformer. (rif.\ \rif{2026-11-24}{24/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m54}]
+\textbf{(c)}. Da \code{<BOS>} a \code{<EOS>}, come le RNN e come GPT. In training si parallelizza perché la frase corretta è nota. (rif.\ \rif{2026-11-25}{25/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m55}]
+\textbf{(b)}. ``Tre matrici \emph{apprese}'': il docente insiste sulla parola. Nel codice sono layer lineari; ogni layer e ogni testa ha le sue. (rif.\ \rif{2026-11-25}{25/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m56}]
+\textbf{(b)}. $Q = XW^Q$: $(10 \times 512)(512 \times 64) = 10 \times 64$; $QK^\top$: $(10 \times 64)(64 \times 10) = 10 \times 10$, un punteggio per ogni coppia di token. (cap.~\ref{cap:transformer})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m57}]
+\textbf{(c)}. Il decoder ``chiede'' (query), l'encoder risponde (key) e contribuisce (value). (rif.\ \rif{2026-11-25}{25/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m58}]
+\textbf{(b)}. Le teste divergono perché partono da inizializzazioni casuali diverse. (rif.\ \rif{2026-11-25}{25/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m59}]
+\textbf{(b)}. Una LSTM conosceva l'ordine per costruzione; il Transformer lo recupera sommando un embedding della posizione. (rif.\ \rif{2026-11-25}{25/11}, slide 10)
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m60}]
+\textbf{(b)}. Per questo i modelli con contesti lunghissimi richiedono molte ottimizzazioni, e gli assistenti a un certo punto riassumono la conversazione. (cap.~\ref{cap:transformer})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m61}]
+\textbf{(b)}. Il limite è proprio la supervisione (coppie allineate per ogni coppia di lingue). La (a) è il pre-training di BERT (cap.~\ref{cap:pretrained}). (rif.\ \rif{2026-11-25}{25/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m62}]
+\textbf{(b)}. Esempi: \emph{preceded} riusa \emph{proceed}, \emph{Sitzpinkler} si spezza. (rif.\ \rif{2026-11-25}{25/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m63}]
+\textbf{(d)}. Gli embedding li calcola il modello; il tokenizer produce solo \code{input\_ids} e \code{attention\_mask}. (rif.\ \rif{2026-11-25}{25/11})
+\end{soluzione}
+
 \begin{soluzione}[Domanda~\ref{quiz:vfA} (gruppo A)]
 \textbf{A1 F, A2 V, A3 F, A4 V}.\\
 A1: l'epoch è il passaggio di tutto il dataset; con i mini-batch ci sono molti aggiornamenti per epoch. A3: loss 0 è sospetta (overfitting). (rif.\ \rif{2026-09-30}{30/09})
@@ -856,4 +1036,9 @@ G1: le label servono solo a validare (anomalie note). G2: t-SNE preserva i vicin
 \begin{soluzione}[Domanda~\ref{quiz:vfH} (gruppo H)]
 \textbf{H1 F, H2 V, H3 F, H4 V}.\\
 H1: è self-supervised, la supervisione viene dal contesto delle parole. H3: è non contestuale; contestuali saranno i transformer. (rif.\ \rif{2026-11-23}{23/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:vfI} (gruppo I)]
+\textbf{I1 F, I2 V, I3 F, I4 F, I5 V, I6 V}.\\
+I1: l'encoder elabora tutte le parole insieme. I3: il decoder resta autoregressivo. I4: tokenizer e modello vanno in coppia, gli \code{input\_ids} puntano alle righe del \code{nn.Embedding} del modello. (rif.\ \rif{2026-11-25}{25/11})
 \end{soluzione}

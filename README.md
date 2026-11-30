@@ -36,7 +36,7 @@ AIC_Polito_2026/
     ├── premessa.tex        "Come leggere questo manuale": legenda e fonti
     ├── latexmkrc           configurazione di latexmk (output in build/)
     ├── lezioni/            Parte I  – Diario: una lezione per file, AAAA-MM-GG.tex (+ _template.tex)
-    ├── manuale/            Parte II – Manuale: un capitolo per argomento, 01-ai-cybersecurity … 11-darkvec
+    ├── manuale/            Parte II – Manuale: un capitolo per argomento, 01-ai-cybersecurity … 13-pretrained
     ├── laboratori/         Parte III – Laboratori: come scrivere il report, lab-NN-nome.tex
     ├── ripasso/            Parte IV – Schemi di ripasso: mappe, schede "quale scelta quando"
     ├── esame/              Parte V – Quiz ed esame: formato, quiz, domande aperte ed esercizi
@@ -72,7 +72,7 @@ AIC_Polito_2026/
 
 ## Copertura attuale
 
-14 lezioni registrate, dal 21/09 al 23/11/2026, tutte nel diario (l'11/11 è la presentazione del Lab 3).
+16 lezioni registrate, dal 21/09 al 25/11/2026, tutte nel diario (l'11/11 è la presentazione del Lab 3).
 
 | Data | Argomento |
 |---|---|
@@ -84,8 +84,11 @@ AIC_Polito_2026/
 | 02/11, 09/11 | Anomaly detection: concetti, one-class SVM, k-means; dal clustering agli autoencoder (notebook) |
 | 11/11 | Presentazione del Lab 3 (anomaly detection) |
 | 23/11 | Verso l'NLP: bag of words, Word2Vec (skip-gram, negative sampling, limiti); DarkVec: darknet e idea |
+| 24/11 | DarkVec in pratica (frasi per servizio, risultati, i-DarkVec); dal seq2seq con LSTM al Transformer |
+| 25/11 | Transformer: self-attention, multi-head, decoder e cross-attention, training; positional embedding e tokenizer |
 
-Il resto di DarkVec (24/11), i transformer (25/11) e il Lab 4 non sono ancora nel manuale.
+Pre-training e fine-tuning (lezione del 30/11) sono per ora una scaletta dalle slide; il Lab 4 (BERT e fine-tuning
+per named entity recognition) entrerà quando esce il testo.
 
 ## Come compilare
 

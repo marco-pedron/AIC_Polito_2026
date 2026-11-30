@@ -1,0 +1,142 @@
+% =====================================================================
+\lezione{24/11/2026}{DarkVec in pratica; dal seq2seq ai Transformer}
+  {Prof.~Matteo Boffa}
+  {DarkVec: frasi per servizio, filtro, pipeline, risultati (Censys e campagne ignote), i-DarkVec, trasferimento
+   tra darknet; seq2seq ed encoder-decoder con LSTM; limiti delle RNN; attention; panoramica del Transformer
+   (slide~8, pp.~46--90; slide~9, pp.~1--45)}
+\label{lez:2026-11-24}
+% =====================================================================
+
+\begin{nota}[Fonte]
+Trascrizione automatica della registrazione (16:10--17:21), revisionata, confrontata con le slide \emph{8-Darkvec}
+(pp.~46--90) e \emph{9-Transformers} (pp.~1--45). Una domanda dal pubblico fuori microfono (circa al minuto~52) non
+è comprensibile ed è stata esclusa.
+\end{nota}
+
+\section{Sintesi}
+La prima metà chiude DarkVec: come il traffico della darknet diventa ``testo'' (una frase per servizio), quanto
+pesano i dati, cosa si scopre con il clustering degli embedding e come i-DarkVec gestisce gli IP nuovi. Il docente lo
+presenta come esempio di ``pensiero veloce'': due piccole reti invece di un modello linguistico, quindi analisi quasi
+in tempo reale. La seconda metà apre i Transformer partendo da ciò che si conosce già: i modelli
+\en{sequence-to-sequence} con encoder e decoder LSTM, i loro limiti (lentezza, memoria corta, gradienti) e l'idea
+dell'attention, che il Transformer porta all'estremo eliminando le RNN. Teoria nei cap.~\ref{cap:darkvec}
+e~\ref{cap:transformer}.
+
+\section{Avvisi pratici}
+\begin{itemize}
+  \item Calendario: mercoledì 25/11 lezione di tre ore (encoder e decoder del Transformer, poi le ultime slide);
+        lunedì 30/11 codice, così da affrontare il \textbf{Lab~4} la settimana successiva.
+  \item Nel Lab~4 si userà un'architettura \textbf{encoder-only}: serve classificare, non generare né tradurre.
+  \item Sono previsti \textbf{due seminari}: Vera Rimmer (KU Leuven) e Idilio Drago (Università di Torino); dettagli
+        in seguito.
+  \item In fondo alle slide di DarkVec: il link a una lezione del docente sul ``pensiero veloce e lento'' (un formato
+        sperimentale al posto delle slide, su cui chiede un parere nei questionari di fine corso) e una demo su GitHub.
+  \item Chi vuole le slide dell'anno scorso sui Transformer, con tutti i dettagli tecnici, può chiederle al docente.
+\end{itemize}
+
+\begin{esame}[cosa ha segnalato il docente]
+\begin{itemize}
+  \item DarkVec si regge sull'ipotesi del \textbf{traffico non richiesto}: \textbf{non} si può usare sul traffico
+        ordinario, perché lì quell'ipotesi non vale. ``Possibile domanda d'esame''.
+  \item Negli scritti dell'anno scorso i Transformer sono tra le parti più difficili, non perché complicati ma perché
+        serve aver capito l'idea. Nessuna dimostrazione: conta l'\textbf{intuizione}.
+  \item Essere \textbf{precisi con i nomi}: l'attention esisteva già prima; nel Transformer si parla di
+        \textbf{self-attention} e \textbf{cross-attention}.
+\end{itemize}
+\end{esame}
+
+\section{Contenuti}
+
+\subsection{DarkVec: dal traffico alle frasi}
+Ripasso: una darknet riceve solo traffico non richiesto; chi arriva per errore è un punto isolato, mentre una botnet
+o uno scanner abituale compare con costanza e sempre in compagnia degli stessi IP. Il dato raccolto è una tabella
+(timestamp, IP sorgente, porta di destinazione, protocollo); l'implementazione originale considera solo il
+\textbf{TCP}. Gli IP sono le parole e le sequenze di IP sono le frasi. Il contesto è un iperparametro: per esempio
+un'ora di traffico. Mettere tutti gli IP in un'unica sequenza però avvicina IP che vogliono cose diverse (la 22/SSH e
+la 445/SMB): conta \emph{cosa} chiede un IP, non solo \emph{quando} arriva. Si costruisce quindi una frase per
+servizio. Uno scanner che sonda più porte compare in più frasi e condivide i vicini di ciascuna.
+
+Il docente insiste che non c'è \en{feature engineering}: solo un ``tocco gentile'' di preprocessing (raggruppare per
+periodo e per servizio), poi lavora l'algoritmo, come nei lab dove le feature erano date. Dopo il training, una
+proiezione t-SNE come quella del Lab~3 dovrebbe mostrare IP1 vicino a IP4 e lontano da IP3. Su un mese gli IP
+distinti partono da oltre $10^4$ al giorno e crescono; si tengono solo quelli con almeno 10 pacchetti, per togliere
+il rumore.
+
+\subsection{Pipeline, verità di base e risultati}
+Raccolta, preprocessing, DarkVec (skip-gram self-supervised, finestra $[-c, +c]$), analisi finale non supervisionata.
+Nella figura dell'articolo la sequenza è completata con il padding \code{0.0.0.0}: anche essere il primo IP di una
+sequenza è un'informazione. La verità di base esiste solo per i ``buoni'': gli scanner benigni (Google, Censys)
+pubblicano i propri IP. Per i ``cattivi'' resta l'analisi non supervisionata.
+
+Numeri: circa 100\,000 IP e 486 milioni di skip-gram, poi clustering degli embedding dell'ultimo giorno con un
+algoritmo più sofisticato di quelli visti a lezione (Louvain).
+\begin{itemize}
+  \item \textbf{IP noti (Censys)}: tutti dello stesso progetto ma attivi in momenti diversi (dal giorno~20 al~30, a
+        gruppi che si alternano) e su porte diverse. I cluster separano questi gruppi: è un controllo di sanità e
+        una caratterizzazione.
+  \item \textbf{IP ignoti}: gli IP di uno stesso cluster, disegnati nel tempo (una riga per IP, un punto per giorno),
+        mostrano un nucleo sempre presente e un'impennata tra il giorno~3 e il giorno~6. È una campagna che parte, cresce
+        in fretta e poi rallenta. Nessuno dice che è un attacco, ma è molto sospetto; confrontando poi gli IP con
+        fonti esterne di threat intelligence (CTI), alcuni risultavano segnalati come malevoli.
+\end{itemize}
+Perché piace al docente: un modello linguistico su 486 milioni di punti impiegherebbe un mese. DarkVec in inferenza
+sono due piccole reti, quindi analisi quasi in tempo reale (``pensiero veloce'').
+
+\subsection{Il limite degli IP nuovi e i-DarkVec}
+Come Word2Vec, DarkVec non sa rappresentare un IP mai visto: manca la riga da moltiplicare. Riaddestrare ogni volta su
+centinaia di milioni di esempi non scala. i-DarkVec usa gli embedding già noti come \textbf{ancore}: se un IP nuovo
+compare insieme a IP noti, il suo embedding cadrà nella stessa regione (come un sinonimo mai visto che compare negli
+stessi contesti). Il traffico è diviso in \textbf{batch giornalieri}; ogni giorno si aggiungono le voci nuove, si
+tolgono gli IP che non compaiono più (vocabolario a budget fisso) e si aggiornano gli altri pesi senza ripartire da
+zero. Secondo l'articolo, le predizioni sull'ultimo giorno sono di fatto le stesse di DarkVec riaddestrato.
+Prospettive: aggiornare il modello ogni giorno sulla darknet del Politecnico e \textbf{trasferire} la conoscenza tra
+vantage point (dalla darknet italiana a quella brasiliana) condividendo il modello e non i dati, con ricadute su
+privacy e federated learning.
+
+\subsection{Seq2seq ed encoder-decoder}
+Il titolo \emph{Attention is all you need} (Vaswani et al., Google) è una provocazione verso la linea di ricerca
+precedente. I problemi \en{sequence-to-sequence} sono \en{many-to-many} con lunghezze diverse e ordine delle parole
+diverso (\emph{I am a student} $\to$ \emph{Je suis un étudiant}). Il primo Google Translate, che traduceva parola per
+parola, ``non funzionava''. Serve un'architettura \textbf{encoder-decoder}: l'encoder comprime il significato della
+frase in uno stato, il decoder lo espande in un'altra sequenza, come in un autoencoder (comprimere e decomprimere un
+segnale). Con le frasi però la compressione funziona molto peggio che con le immagini.
+
+Con le LSTM l'encoder legge una parola alla volta aggiornando la propria memoria; l'ultimo stato passa al decoder, che
+parte dal token \code{<BOS>} e genera in modo \textbf{autoregressivo} (una parola alla volta, come GPT) fino a
+\code{<EOS>}. Esempio del docente: \emph{It is indeed sunny today} $\to$ \emph{Effettivamente oggi è soleggiato}, con
+l'ordine cambiato. In formule si massimizza la probabilità della parola $y_t$ date le precedenti e il contesto $c$
+(stato dell'encoder), approssimata da una testa di classificazione $g$ che usa solo l'ultima parola prodotta, perché lo
+stato $s_t$ della LSTM ricorda le precedenti. Si addestra in modo supervisionato su coppie di frasi: la scommessa è
+che le regolarità delle lingue si imparino con abbastanza esempi.
+
+\subsection{I limiti e l'attention}
+\begin{itemize}
+  \item \textbf{Lento}: elaborazione sequenziale (``ricordate quanto era lenta la RNN nel Lab~2'').
+  \item \textbf{Smemorato}: uno stato solo deve riassumere tutta la frase; le LSTM dimenticano l'inizio.
+  \item Il decoder vede \textbf{solo lo stato}: se lo stato è scarso, ``garbage in, garbage out''.
+  \item \textbf{Gradienti}: con 50 contributi in catena, $0{,}9^{50} \approx 0{,}005$ e $1{,}1^{50} \approx 117$;
+        si ricorre al clipping. Se la curva di validation non converge, probabilmente il gradiente esplode.
+\end{itemize}
+Primo rimedio: perché buttare gli stati intermedi dell'encoder? Si tengono tutti e il decoder ``presta attenzione'' a
+ciascuno: è l'\textbf{attention}. Il Transformer fa un passo in più e toglie del tutto le RNN.
+
+\subsection{Il Transformer a colpo d'occhio}
+Un encoder-decoder ``capovolto'': l'encoder elabora tutte le parole \textbf{insieme}, senza memoria, e produce un
+embedding per ogni parola (N ingressi, N embedding, nessuno scartato). Il decoder in inferenza resta autoregressivo,
+ma in training si può parallelizzare perché la risposta è nota. Oggi esistono anche modelli \textbf{encoder-only}
+(quello del Lab~4, per classificare) e \textbf{decoder-only} (GPT, per generare). Pro: niente problemi di dipendenze
+lunghe, parallelizzabile, i gradienti non svaniscono grazie alle connessioni che saltano un layer. Contro: costo
+$O(N^2)$ nel numero di parole. Elementi chiave: self-attention e cross-attention multi-head, tokenizzazione (contro le
+parole fuori vocabolario). Il modello originale impila 6 encoder e 6 decoder, per circa 60 milioni di parametri, contro
+le centinaia di pesi della prima FFNN dei lab.
+
+\section{Domande aperte e punti da verificare}
+\begin{verifica}
+\begin{itemize}
+  \item Filtro degli IP: in aula ``almeno 10 pacchetti nell'intero periodo''; la slide dice ``meno di 10 pacchetti al
+        giorno'' (fa fede la slide, da confermare sull'articolo).
+  \item In aula il docente data il Transformer al 2016 e poi si corregge: l'articolo è del 2017 (slide).
+  \item In aula lo scanner che sonda più porte è detto ``orizzontale''; in letteratura di solito si chiama
+        \emph{verticale} la scansione di molte porte di uno stesso host. Il concetto (compare in più frasi) non cambia.
+\end{itemize}
+\end{verifica}

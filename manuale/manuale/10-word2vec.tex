@@ -194,7 +194,7 @@ il pretext task si fa \textbf{una volta}, poi si fa fine-tuning. Esempio: un ser
 \end{enumerate}
 Il pre-training non richiede label, solo frasi: ogni frase di Wikipedia è un esempio. Sopra gli embedding si può anche costruire un
 classificatore: in DarkVec, per esempio, decidere se l'embedding di un IP appartiene a uno scanner benigno o alla botnet Mirai. La
-stessa logica (pre-training self-supervised + fine-tuning) tornerà con i transformer.
+stessa logica (pre-training self-supervised + fine-tuning) tornerà con i transformer (cap.~\ref{cap:pretrained}).
 
 % =====================================================================
 \section{I limiti di Word2Vec}
@@ -218,7 +218,8 @@ stessa logica (pre-training self-supervised + fine-tuning) tornerà con i transf
         un'aggregazione, e Word2Vec non dice come impararla. In sicurezza interessa per esempio decidere se un intero frammento di codice
         è malware o goodware.
 \end{enumerate}
-Questi limiti preparano i modelli successivi (transformer), trattati nelle lezioni seguenti.
+Questi limiti preparano i modelli successivi: il Transformer rende gli embedding contestuali (cap.~\ref{cap:transformer}), i tokenizer
+a subword affrontano parole nuove e rare (cap.~\ref{cap:pretrained}).
 
 \begin{sintesi}
 \begin{itemize}

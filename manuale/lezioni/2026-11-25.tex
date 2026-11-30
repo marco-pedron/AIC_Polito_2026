@@ -1,0 +1,182 @@
+% =====================================================================
+\lezione{25/11/2026}{Il Transformer: self-attention, decoder, training; i tokenizer}
+  {Prof.~Matteo Boffa}
+  {encoder: embedding contestuali, self-attention (query, key, value), forma matriciale, multi-head, layer
+   impilati; Annotated Transformer; decoder autoregressivo, cross-attention, testa di classificazione; training
+   e limiti; input embedding e positional embedding; token e tokenizer (BPE, WordPiece, Unigram); notebook
+   \code{01\_tokenizer} (slide~9, tutte; slide~10, pp.~1--45)}
+\label{lez:2026-11-25}
+% =====================================================================
+
+\begin{nota}[Fonte]
+Trascrizione automatica della registrazione (11:40--14:27, pause tagliate), revisionata, confrontata con le slide
+\emph{9-Transformers} (tutte) e \emph{10\_Pretrained\_Models} (pp.~1--45). Il notebook \code{01\_tokenizer} è sul
+portale (materiale ``5 NLP'') e non è tra le fonti locali: la parte sul codice segue quanto mostrato in aula. Esclusi due
+tratti incomprensibili (uno scambio fuori microfono all'inizio e una frase tokenizzata letta ad alta voce).
+\end{nota}
+
+\section{Sintesi}
+Lezione lunga (tre ore) che completa il Transformer. L'encoder rende gli embedding \textbf{contestuali} facendo
+``parlare'' ogni parola con tutte le altre (self-attention): tre matrici \textbf{apprese} producono query, key e value,
+il prodotto query--key dà i pesi, i value pesati danno l'embedding raffinato. Tutto è algebra lineare, quindi
+parallelo; più teste danno più punti di vista; i layer si impilano. Il decoder è quasi uguale, ma resta autoregressivo e
+aggiunge la \textbf{cross-attention} verso l'output dell'encoder. Si addestra come una classificazione della parola
+successiva, ma con dati supervisionati (coppie di frasi), che sono il vero limite. Nell'ultima ora: come il testo
+entra nel Transformer (posizione e token) e primo notebook per il Lab~4. Teoria nei cap.~\ref{cap:transformer}
+e~\ref{cap:pretrained}.
+
+\section{Avvisi pratici}
+\begin{itemize}
+  \item Lunedì 30/11: fine delle slide \emph{10\_Pretrained\_Models} (pre-training e fine-tuning) e notebook sul
+        named entity recognition (\code{02\_Named\_Entity}, \code{03\_NER\_frozen}). Con questa deck le lezioni del
+        Prof.~Boffa sono finite; restano seminari, lab e una \textbf{simulazione d'esame}.
+  \item Martedì 1/12 lezione straordinaria: \textbf{seminario} di Vera Rimmer (KU Leuven), da remoto, sullo
+        \textbf{shortcut learning} nelle applicazioni di AI alla cybersecurity (IDS che ``guardano'' porte, IP o le
+        condizioni di cattura del dataset; cfr.\ cane contro lupo, cap.~\ref{cap:embedding}). Il docente chiede di
+        essere presenti in aula.
+  \item Mercoledì 2/12: \textbf{Lab~4}. Si parte da un modello pre-addestrato (BERT) e lo si adatta con un ``tocco
+        gentile'' (fine-tuning), senza addestrare da zero; bastano circa 360 esempi etichettati. Si useranno la
+        libreria \code{transformers} di Hugging Face e i tokenizer, con statistiche sui token (dettagli nel
+        cap.~\ref{cap:pretrained}).
+  \item Materiale sul portale, sezione notebook ``5 NLP'': \code{00\_BPE\_pseudo-code}, \code{01\_tokenizer},
+        \code{02\_Named\_Entity}, \code{03\_NER\_frozen}.
+  \item Per approfondire: \emph{The Illustrated Transformer} e \emph{Visualizing A Neural Machine Translation Model}
+        (J.~Alammar), \emph{The Annotated Transformer} (il codice dell'articolo), il libro \emph{Hands-On Large
+        Language Models}. Il Transformer \textbf{non} va implementato da zero.
+\end{itemize}
+
+\begin{esame}[cosa chiede il docente sul Transformer]
+\begin{itemize}
+  \item ``Domanda che faccio spesso, e spesso le risposte non sono precise'': la self-attention impara \textbf{tre
+        matrici}, e vanno dette \textbf{apprese} (inizializzate a caso, addestrate), non ``tre matrici'' e basta.
+  \item Va bene rispondere con l'intuizione, anche con l'analogia delle città (sotto), ma con parole proprie: niente
+        copia letterale di quanto detto a lezione.
+  \item Sapere cosa vuol dire \textbf{autoregressivo} (``può essere una domanda'').
+  \item Distinguere attention, self-attention e cross-attention (\rif{2026-11-24}{24/11}).
+\end{itemize}
+\end{esame}
+
+\section{Contenuti}
+
+\subsection{Ripasso e motivazione}
+Le RNN dei lab erano \en{many-to-one} (sequenza $\to$ classe); il seq2seq è \en{many-to-many} con lunghezze e ordini
+diversi. Le RNN sono lente, comprimono tutto in un solo stato e soffrono di gradienti che svaniscono o esplodono; il
+Transformer risolve quest'ultimo punto con le \textbf{skip connection} (non approfondite). L'attention è ``l'80--90\%''
+del Transformer. Le architetture recenti hanno cambiato parti (mixture of experts al posto delle feed-forward,
+attention più efficienti), ma l'attention è rimasta.
+
+\subsection{Encoder: embedding contestuali e self-attention}
+Esempio: tradurre \emph{Je suis étudiant}. Si parte da un vettore numerico per parola, anche solo un one-hot: è il
+Transformer a imparare embedding significativi (le slide citavano Word2Vec, ma il docente l'ha tolto perché
+fuorviante). L'encoder \textbf{raffina} questi vettori in embedding \textbf{contestuali}: \emph{bank} di sabbia o di
+denaro, \emph{mouse} animale o dispositivo. Word2Vec in inferenza è un dizionario fisso; qui ogni parola ``parla'' con
+le altre.
+
+Nelle RNN l'attention era \textbf{uno contro molti} (uno stato del decoder contro gli stati dell'encoder); nella
+self-attention è \textbf{molti contro molti}. È una somma pesata degli input, con pesi \textbf{appresi}. Esempio di
+\emph{The Illustrated Transformer}: in ``The animal didn't cross the street because it was too tired'',
+\emph{it} dovrebbe guardare soprattutto \emph{animal}. Per imparare queste relazioni servono corpora enormi
+(``miliardi di Divine Commedie'').
+
+Le tre matrici apprese:
+\begin{itemize}
+  \item \textbf{value} $W^V$: quanto vale una parola di per sé;
+  \item \textbf{query} $W^Q$: cosa una parola cerca nelle altre;
+  \item \textbf{key} $W^K$: cosa una parola può dare alle altre, cioè come risponde alle query.
+\end{itemize}
+L'analogia del docente: una città ricchissima ma isolata nel deserto vale meno di quanto sembri; due città meno ricche
+ma ben collegate valgono di più. Il value si aggiorna in base a quanto si è ``collegati'' con gli altri.
+
+Esempio numerico (\emph{Thinking Machines}): embedding $X$ di forma $2 \times 512$; $W^Q$, $W^K$, $W^V$ di forma
+$512 \times 64$, quindi query, key e value $2 \times 64$ (il docente corregge la slide, che riporta $512 \times d$).
+Si scende a 64 per comprimere: ogni matrice guarda un solo aspetto. Il punteggio è il prodotto scalare query--key
+(vettori paralleli = buona corrispondenza; di solito una parola guarda soprattutto sé stessa), riscalato e passato
+nella softmax (es.\ 0,88 e 0,12); i value pesati si sommano. È un message passing pesato come nelle GNN, ma tra tutte
+le parole. Alla domanda ``da dove vengono le matrici?'': sono tre layer lineari $512 \to 64$ definiti nel codice,
+inizializzati a caso e addestrati.
+
+\subsection{In parallelo, più teste, più layer}
+In forma matriciale tre prodotti fanno tutto in una volta: niente ciclo parola per parola, il collo di bottiglia
+sequenziale delle RNN sparisce, al prezzo di $O(N^2)$ operazioni; nel modello originale il massimo è di 512 token.
+Con una sola testa ogni parola tende a guardare solo sé stessa: si usano \textbf{più teste}, ognuna con le sue
+$W^Q, W^K, W^V$, e i risultati concatenati sono riportati a una dimensione da una proiezione appresa. Le teste
+diventano diverse perché partono da inizializzazioni casuali diverse (``la casualità domina'', come il backoff
+casuale contro le collisioni nelle reti). È forza bruta resa possibile dalle GPU.
+
+Ogni layer: self-attention ($z$), poi una feed-forward che ``post-processa'' ($r$), con le stesse dimensioni
+dell'input. I layer si impilano (6 nell'originale; è un iperparametro), ognuno con pesi propri. Come nelle CNN, gli
+studi di \en{mechanistic interpretability} mostrano che i primi layer catturano la sintassi e gli ultimi la
+semantica. Gli $N$ embedding finali servono a tutto: tradurre, classificare ogni token, o classificare la frase con
+un solo token in testa.
+
+\subsection{Il codice: The Annotated Transformer}
+Il docente mostra l'implementazione: un encoder con $N = 6$ layer clonati, ognuno con self-attention, feed-forward e
+normalizzazioni; la funzione di attention calcola $QK^\top / \sqrt{d_k}$, softmax, eventuale dropout, prodotto per $V$;
+il blocco multi-head ha quattro layer lineari (query, key, value e la proiezione che unisce le teste).
+
+\subsection{Decoder e cross-attention}
+Il blocco del decoder è quasi uguale a quello dell'encoder, con in più l'\textbf{encoder-decoder attention}
+(cross-attention) verso gli embedding finali dell'encoder. In inferenza resta \textbf{autoregressivo}: parte da
+\code{<BOS>}, che al primo passo può guardare solo sé stesso; dopo i layer, una testa lineare $512 \times V$
+($V \approx 170\,000$ parole inglesi) con softmax sceglie la parola più probabile (greedy), che diventa l'input
+successivo, fino a \code{<EOS>}. Da 3 parole si arriva a 4 (\emph{I am a student}): la lunghezza variabile la gestisce
+il modello. Perché non generare tutto insieme? Per il docente il linguaggio è discreto e le correlazioni tra parole
+lontane sono deboli; con le immagini la generazione non sequenziale funziona meglio. Anche noi parliamo una parola alla
+volta.
+
+Nella cross-attention le \textbf{query} vengono dal decoder ($z$, $4 \times 512 \to 4 \times 64$), \textbf{key e value}
+dall'encoder ($r$, $3 \times 512 \to 3 \times 64$): $QK^\top$ è $4 \times 3$, moltiplicato per $V$ ($3 \times 64$) dà
+$4 \times 64$. Lunghezze diverse senza comprimere nulla: ``è solo algebra lineare''. A una domanda: ogni passo usa
+tutti gli $r$ dell'encoder insieme. Le matrici sono diverse da quelle dell'encoder e da layer a layer, e anche qui ci
+sono più teste.
+
+Costo: circa 60 milioni di parametri, pochissimi rispetto ai modelli attuali. Renderli più efficienti (quantizzazione,
+distillazione, attention non completa) è un tema aperto, anche per l'impatto ambientale.
+
+\subsection{Training e limiti}
+Il Transformer originale impara a ricostruire la traduzione corretta: ogni passo è una \textbf{classificazione} della
+parola successiva (predice \emph{I}, ok; predice \emph{love} invece di \emph{am}, errore), con
+\textbf{cross-entropy}. La loss risale per tutta l'architettura, encoder compreso. Il limite è la
+\textbf{supervisione}: servono coppie di frasi allineate e un corpus nuovo per ogni coppia di lingue (al massimo si
+recupera l'encoder se la lingua di partenza è la stessa). Batteva le LSTM, ma la traduzione restava mediocre: la vera
+svolta è il self-supervised learning (LeCun). Il \textbf{contesto} è limitato (512 per BERT, 400\,000 per GPT-5
+secondo la slide) e costa $O(N^2)$: per questo gli assistenti di programmazione a un certo punto riassumono la
+conversazione.
+
+\subsection{Come il testo entra nel Transformer}
+Un layer di \textbf{input embedding} (un \code{nn.Embedding} dal vocabolario alla dimensione nascosta, come per le
+API call del Lab~2). Elaborando tutto in parallelo si perde l'ordine: in ``The dad watches tv; later, the dad walks
+the dog'' i due \emph{dad} avrebbero lo stesso vettore, mentre una LSTM li distingueva per costruzione. Si somma un
+\textbf{positional embedding}: nella versione più semplice un altro \code{nn.Embedding} sulle posizioni (categoriche,
+non numeri da sommare). È anche il motivo per cui l'input ha una lunghezza massima.
+
+\subsection{Token e tokenizer}
+Parole intere: vocabolario enorme e OOV. Caratteri: contesto sprecato (512 caratteri sono molto meno di 512 parole) e
+semantica impossibile da imparare (``come si relaziona la \emph{h} con la \emph{a}?''). Esistono anche approcci a
+livello di byte; nella pratica si usano i \textbf{subword} (\emph{preceded} riusa \emph{proceed}; \emph{Sitzpinkler}
+si spezza). Come dividere ``Don't you love Transformers? We sure do.''? Lo decide un \textbf{tokenizer addestrato} su
+un corpus con un budget di token (30k--100k): BPE (GPT), WordPiece (BERT), Unigram (T5). Il tokenizer divide, assegna
+gli \code{input\_ids} (il dizionario fatto a mano nel Lab~2), tronca al contesto massimo e aggiunge padding; la
+\textbf{maschera} dice alla self-attention di ignorare il padding. BERT (che prende il nome da un pupazzo) usa WordPiece
+con 30\,522 token.
+
+\subsection{Notebook \code{01\_tokenizer}}
+Dataset di \en{named entity recognition} in ambito cyber: ogni parola ha un tag BIO (B inizio, I interno, O fuori) con
+categorie come system, indicator, malware, vulnerability. Con \code{AutoTokenizer.from\_pretrained} si carica il
+tokenizer di \code{bert-base-uncased} (tutto minuscolo: per distinguere \emph{TrickBot} servirebbe la versione
+\emph{cased}). Token speciali con i loro ID (sconosciuto, \code{[CLS]} a inizio frase, padding, separatore,
+\code{[MASK]}); i pezzi di parola che non iniziano una parola hanno il prefisso \code{\#\#}. Tokenizzare una frase dà
+\code{input\_ids} (da 101, \code{[CLS]}, a 102) e \code{attention\_mask}; \code{convert\_ids\_to\_tokens} fa il
+percorso inverso. Il rapporto parole/token di un buon tokenizer adatto alla lingua è circa 0,75. Tokenizzando tutto il
+corpus compare un avviso: una frase ha 564 token, oltre i 512 di BERT; la maggior parte ne ha circa 100. Il notebook
+finirà lunedì.
+
+\section{Domande aperte e punti da verificare}
+\begin{verifica}
+\begin{itemize}
+  \item Numero di teste: in aula ``12, credo'' per il Transformer originale; l'articolo usa 8 teste nel modello base
+        (12 sono quelle di BERT-base).
+  \item Contesto di GPT-5: la slide dice 400\,000 token; in aula il docente pensava a un milione.
+  \item ID dei token speciali di BERT: in aula ``0, 100, 102'' e 101 per \code{[CLS]}; da ricontrollare nel notebook.
+\end{itemize}
+\end{verifica}

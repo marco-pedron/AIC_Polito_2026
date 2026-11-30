@@ -42,7 +42,8 @@ capitolo del manuale in cui l'argomento è spiegato. Le tabelle ``quale scelta q
   child[concept color=teal!60!black] { node {NLP}
     child { node {Bag of words} }
     child { node {Word2\-Vec} }
-    child { node {Dark\-Vec} } };
+    child { node {Dark\-Vec} }
+    child { node {Trans\-former} } };
 \end{tikzpicture}
 \end{center}
 
@@ -248,3 +249,29 @@ capitolo del manuale in cui l'argomento è spiegato. Le tabelle ``quale scelta q
 \end{center}
 
 % ---------------------------------------------------------------------
+\clearpage
+\section{Transformer e tokenizer \normalfont\small(cap.~\ref{cap:transformer}, \ref{cap:pretrained})}
+\begin{center}
+\begin{forest} mappa
+[Transformer
+  [Seq2seq con LSTM
+    [{Encoder-decoder: un solo stato $c$; decoder \textbf{autoregressivo} da \code{<BOS>} a \code{<EOS>}. Limiti: lento, smemorato, decoder legato allo stato, gradienti che svaniscono o esplodono.}]]
+  [Attention
+    [{Con le RNN: \textbf{uno contro molti}, il decoder pesa tutti gli stati dell'encoder. Il Transformer elimina le RNN e tiene solo l'attention.}]]
+  [Input
+    [{Input embedding (\code{nn.Embedding}) + \textbf{positional embedding}: in parallelo l'ordine si perde. Lunghezza massima fissa (512).}]]
+  [Self-attention
+    [{\textbf{Molti contro molti}. Tre matrici \textbf{apprese}: query (cosa cerco), key (cosa offro), value (quanto valgo). $\mathrm{softmax}(QK^\top/\sqrt{d_k})\,V$; tutto in parallelo, $O(N^2)$. Embedding \textbf{contestuali}.}]]
+  [Multi-head e layer
+    [{Più teste con matrici proprie, concatenate e proiettate. Layer impilati (6 nell'originale), pesi diversi per layer; feed-forward dopo l'attention; skip connection.}]]
+  [Decoder
+    [{Self-attention sulle parole già prodotte, \textbf{cross-attention} (query dal decoder, key e value dall'encoder), testa lineare + softmax sul vocabolario, scelta greedy.}]]
+  [Training
+    [{Classificazione della parola successiva con cross-entropy su tutta la rete. Ma \textbf{supervisionato}: coppie di frasi. Circa 60M parametri.}]]
+  [Varianti
+    [{Encoder-only (BERT: classificare, Lab~4); decoder-only (GPT: generare).}]]
+  [Tokenizer
+    [{Token \textbf{subword}: niente OOV, parole rare da pezzi noti. Addestrato con un budget (BPE, WordPiece, Unigram). Divide, mappa in \code{input\_ids}, tronca, fa padding (attention mask). Va in coppia con il modello.}]]
+]
+\end{forest}
+\end{center}

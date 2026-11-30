@@ -1,0 +1,391 @@
+\chapter{Transformer}
+\label{cap:transformer}
+\fonti{\rif{2026-11-24}{24/11}, \rif{2026-11-25}{25/11}}{9-Transformers, pp.\ 1--164; 10\_Pretrained\_Models, pp.\ 9--17}
+
+Il Transformer (Vaswani et al., \emph{Attention is all you need}, Google, 2017) è l'architettura alla base dei modelli linguistici
+attuali, la ``T'' di GPT. Il corso lo introduce come risposta ai limiti dei modelli \en{sequence-to-sequence} basati su RNN e LSTM
+(cap.~\ref{cap:rnn}) e come superamento del limite principale di Word2Vec: gli embedding non contestuali (cap.~\ref{cap:word2vec}).
+Il titolo è una provocazione verso la linea di ricerca precedente: ``non servono le RNN, basta l'attention''. Il docente non chiede
+la matematica né l'implementazione (il Transformer \textbf{non} va scritto da zero), ma l'intuizione di ogni pezzo e i nomi giusti.
+
+\begin{esame}[come chiede il Transformer il docente (\rif{2026-11-24}{24/11}, \rif{2026-11-25}{25/11})]
+\begin{itemize}
+  \item Negli scritti dell'anno scorso è una delle parti più difficili: serve aver capito l'idea, non le dimostrazioni.
+  \item La self-attention si basa su \textbf{tre matrici apprese} ($W^Q$, $W^K$, $W^V$): dire solo ``tre matrici'' è impreciso.
+  \item Distinguere \textbf{attention} (nata con le RNN), \textbf{self-attention} e \textbf{cross-attention}.
+  \item Sapere cosa vuol dire \textbf{autoregressivo}.
+  \item Le analogie vanno bene (quella delle città, sotto), purché scritte con parole proprie.
+  \item Non confondere embedding \textbf{non contestuali} (Word2Vec) e \textbf{contestuali} (Transformer).
+\end{itemize}
+\end{esame}
+
+% =====================================================================
+\section{Il problema sequence-to-sequence}
+Le RNN viste nel corso (cap.~\ref{cap:rnn}) hanno varie configurazioni di input e output (slide 9, p.~3): \en{one-to-one},
+\en{many-to-one} (es.\ sentiment analysis, oppure una sequenza di log per riconoscere un attacco in corso, come nei lab),
+\en{one-to-many} e \en{many-to-many}. Il \textbf{seq2seq} è il caso \en{many-to-many} in cui input e output hanno lunghezze
+\textbf{diverse} e l'ordine degli elementi può cambiare: tradurre \emph{I am a student} in \emph{Je suis un étudiant}, oppure
+\emph{It is indeed sunny today} in \emph{Effettivamente oggi è soleggiato}. Il primo Google Translate traduceva parola per parola e
+``non funzionava'' (\rif{2026-11-24}{24/11}).
+
+\subsection{Architettura encoder-decoder}
+Idealmente il modello dovrebbe (slide 9, pp.~5--8):
+\begin{enumerate}
+  \item vedere tutta la sequenza prima di iniziare a generare;
+  \item produrre un vettore di stato che ``codifica'' tutta la sequenza;
+  \item usare quello stato per iniziare a generare l'output;
+  \item poter generare finché non decide di fermarsi.
+\end{enumerate}
+È l'architettura \textbf{encoder-decoder}: l'encoder rappresenta, il decoder usa la rappresentazione. L'analogia è con
+l'autoencoder (cap.~\ref{cap:embedding}): comprimere il significato in un oggetto piccolo e poi espanderlo. L'idea viene dalla teoria dei
+segnali, ma con le frasi la compressione funziona molto peggio che con le immagini, dove i pixel sono fortemente correlati.
+
+\subsection{Encoder e decoder con LSTM}
+\begin{itemize}
+  \item \textbf{Encoder}: legge una parola alla volta e aggiorna la memoria della LSTM; alla fine produce un solo stato $c$
+        (l'ultimo stato nascosto).
+  \item \textbf{Decoder}: parte dallo stato e da \code{<BOS>} (\en{Beginning Of Sentence}, una parola fittizia) e genera in modo
+        \textbf{autoregressivo}, cioè una parola alla volta usando come input quella appena prodotta, finché non produce
+        \code{<EOS>} (\en{End Of Sentence}). Il modello impara così sia l'ordine delle parole sia quando fermarsi.
+  \item In training si accelera la convergenza con il \textbf{teacher forcing}: come input del passo successivo si usa la parola
+        corretta invece di quella predetta (slide 9, p.~20).
+\end{itemize}
+In formule (slide 9, pp.~22--26, da Bahdanau et al.\ e Sutskever et al.), il decoder stima
+\[
+p(y_t \mid y_1, \ldots, y_{t-1}, c) = g(y_{t-1}, s_t, c),
+\]
+dove $g$ è una \textbf{testa di classificazione} (dallo stato della LSTM alla parola), $y_{t-1}$ l'ultima parola predetta, $s_t$ lo
+stato nascosto del decoder e $c$ lo stato dell'encoder. Basta l'ultima parola perché $s_t$ ricorda già le precedenti. Si massimizza la
+verosimiglianza sui dati di training, come lo skip-gram di Word2Vec, ma in modo \textbf{supervisionato}: servono molte coppie di frasi
+(inglese, francese). La scommessa è che le lingue abbiano regolarità (dove va l'aggettivo, dove va il verbo) che si imparano con
+abbastanza esempi.
+
+\subsection{I limiti delle architetture basate su RNN}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.2cm} X}
+\toprule
+\textbf{Dove} & \textbf{Problema} (slide 9, pp.~27--32)\\
+\midrule
+Encoder & \textbf{lento}: elaborazione sequenziale, non parallelizzabile (la lentezza della RNN nel Lab~2).\\
+Encoder & \textbf{smemorato}: un solo stato deve riassumere tutta la frase e le LSTM dimenticano l'inizio; più la sequenza è
+lunga, peggio va.\\
+Decoder & vede \textbf{solo lo stato}, mai tutto l'output dell'encoder: se lo stato è scarso il compito diventa impossibile
+(``garbage in, garbage out'').\\
+Decoder & \textbf{difficile da addestrare}: con la regola della catena il primo blocco dell'encoder riceve il prodotto di tutti i
+contributi successivi. Con 50 contributi: $0{,}9^{50} \approx 0{,}005$ (\en{vanishing}), $1{,}1^{50} \approx 117$
+(\en{exploding}).\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Riassumere tutto in un oggetto vuol dire conservarne media, massimi, varianza e via dicendo: con oggetti che non sono numeri ma
+embedding, a loro volta da imparare, è un compito molto difficile (\rif{2026-11-25}{25/11}).
+
+\subsection{L'attention prima del Transformer}
+Primo rimedio alla smemoratezza (slide 9, pp.~33--34): perché sprecare il lavoro dell'encoder in un solo stato? Si conservano
+\textbf{tutti} gli stati intermedi e il decoder, a ogni passo, ``presta attenzione'' a ciascuno con un peso diverso. È
+l'\textbf{attention}: \textbf{uno contro molti} (uno stato del decoder contro molti stati dell'encoder). Gli autori del Transformer
+fanno il passo successivo: eliminano del tutto le RNN e tengono solo l'attention.
+
+% =====================================================================
+\section{L'architettura del Transformer}
+\begin{definizione}[Transformer --- slide 9, pp.~37--42]
+Architettura seq2seq proposta come \textbf{encoder-decoder} ``capovolto'': l'encoder elabora \textbf{tutte le parole insieme} e
+produce un embedding raffinato per ciascuna; il decoder genera l'output usando questi embedding. Non usa RNN: si basa su
+\textbf{self-attention} e \textbf{cross-attention}, multi-head, più reti feed-forward.
+\end{definizione}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} X X}
+\toprule
+ & \textbf{Encoder-decoder con LSTM} & \textbf{Transformer}\\
+\midrule
+Elaborazione dell'input & una parola alla volta, con memoria & tutte insieme, senza memoria\\
+Cosa arriva al decoder & un solo stato & un embedding per ogni parola (nessuno scartato)\\
+Dipendenze lunghe & dimentica l'inizio & nessun problema\\
+Parallelismo & no & sì in training; in inferenza solo l'encoder (il decoder resta autoregressivo)\\
+Gradienti & svaniscono o esplodono & stabili grazie alle connessioni che saltano un layer\\
+Costo & lineare nella lunghezza, ma sequenziale & $O(N^2)$ nel numero di parole $N$\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Varianti usate oggi (\rif{2026-11-24}{24/11}): \textbf{encoder-only}, per produrre embedding e classificare (BERT, il tipo usato nel
+Lab~4); \textbf{decoder-only}, per generare (GPT). Il corso guarda l'originale encoder-decoder, con 6 layer di encoder e 6 di decoder
+impilati (slide 9, p.~44), per circa \textbf{60 milioni di parametri}, contro le centinaia di pesi della prima FFNN dei lab e le
+centinaia di miliardi dei modelli attuali.
+
+Gli elementi da conoscere (slide 9, p.~42): il meccanismo di attention, la self-attention e la cross-attention (multi-head) e la
+\textbf{tokenizzazione}, che risolve il problema delle parole fuori vocabolario (cap.~\ref{cap:pretrained}). Le architetture più
+recenti hanno cambiato altri pezzi (per esempio una \en{mixture of experts} al posto delle feed-forward, o un'attention più
+efficiente), ma l'attention è sempre lì (\rif{2026-11-25}{25/11}).
+
+% =====================================================================
+\section{L'input: embedding e posizione}
+Prima della pila di layer, input e output passano da un layer di \textbf{input embedding}: un \code{nn.Embedding} dal vocabolario alla
+dimensione nascosta (slide 10, pp.~9--17), lo stesso strumento usato nel Lab~2 per le API call. Il punto di partenza può essere banale,
+anche un one-hot: è il Transformer a imparare embedding significativi (\rif{2026-11-25}{25/11}).
+
+Elaborare tutto in parallelo ha un costo: si perde l'\textbf{ordine}. In ``The dad watches tv; later, the dad walks the dog'' i due
+\emph{dad} avrebbero lo stesso vettore iniziale, anche se uno sta vicino a \emph{watches tv} e l'altro a \emph{walks the dog}. Una LSTM
+li distingueva per costruzione, perché leggeva in sequenza. Il Transformer somma all'input embedding un \textbf{positional embedding}
+(IE + PE). Nella versione più semplice è un secondo \code{nn.Embedding} appreso sulle posizioni $0, 1, 2, \ldots$: la posizione va
+trattata come categoria, non come numero da sommare. È anche il motivo per cui il Transformer ha una \textbf{lunghezza massima}
+dell'input: deve sapere quante posizioni esistono (512 nel Transformer originale e in BERT).
+\begin{integrazione}[positional encoding sinusoidale]
+L'articolo originale non impara le posizioni ma usa funzioni fisse (seni e coseni a frequenze diverse), che in principio si estendono
+a posizioni non viste. BERT invece impara le posizioni con un embedding, come nella versione descritta in aula.
+\end{integrazione}
+
+% =====================================================================
+\section{L'encoder}
+\subsection{Embedding contestuali}
+L'encoder \textbf{raffina} gli embedding delle parole in rappresentazioni \textbf{contestuali}: l'embedding di ogni parola si adatta
+alla frase in cui compare (slide 9, pp.~47--51). Word2Vec in inferenza è un dizionario fisso: \emph{mouse} ha sempre lo stesso
+vettore, spostato verso il significato più frequente. Nel Transformer \emph{bank} in ``bank of sand'' e in ``bank of money'' finisce
+in punti diversi, perché sono le parole vicine a deciderlo. Lo strumento è la \textbf{self-attention}.
+
+\subsection{Self-attention}
+\begin{definizione}[self-attention --- slide 9, pp.~52--58]
+Meccanismo \textbf{molti contro molti}: ogni parola ``presta attenzione'' a tutte le altre, sé stessa compresa. L'embedding raffinato
+di una parola è una \textbf{somma pesata} delle informazioni di tutte le parole, con pesi (\textbf{attention}) che dipendono
+dall'input e sono calcolati con matrici \textbf{apprese}: le parole utili pesano molto, le altre poco.
+\end{definizione}
+Esempio di \emph{The Illustrated Transformer}: in ``The animal didn't cross the street because it was too tired'', chi è
+\emph{it}? Se l'attention ha imparato bene, \emph{it} guarda soprattutto \emph{animal}. Imparare queste relazioni richiede corpora
+enormi: il docente parla di ``miliardi di Divine Commedie'' (\rif{2026-11-25}{25/11}).
+
+La self-attention impara \textbf{tre matrici} (slide 9, pp.~59--62):
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} X}
+\toprule
+\textbf{Matrice appresa} & \textbf{Intuizione}\\
+\midrule
+\textbf{Value} $W^V$ & quanto vale una parola di per sé\\
+\textbf{Query} $W^Q$ & cosa una parola cerca nelle altre\\
+\textbf{Key} $W^K$ & cosa una parola può dare alle altre, cioè come risponde alle query\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Il value di ogni parola viene aggiornato in base a quanto ciò che cerca (query) corrisponde a ciò che le altre offrono (key).
+\begin{esempio}[l'analogia delle città (\rif{2026-11-25}{25/11})]
+Una città ricchissima ma isolata nel deserto, di per sé, ha un valore alto (value). Ma quanto vale davvero se non è collegata a
+nessuno? Due città meno ricche e ben collegate tra loro contano di più. Si guarda quanto ogni città è connessa alle altre e si aggiorna
+il suo valore.
+\end{esempio}
+
+\subsection{Passo per passo}
+Esempio con la frase \emph{Thinking Machines} (slide 9, pp.~64--72):
+\begin{enumerate}
+  \setcounter{enumi}{-1}
+  \item embedding delle parole impilati in una matrice $X$ di forma $2 \times H$, con $H = 512$;
+  \item \textbf{query}: $Q = X W^Q$, con $W^Q$ di forma $512 \times d$ e $d = 64$, quindi $Q$ è $2 \times 64$ (in aula il docente
+        corregge la slide, che riporta $512 \times d$);
+  \item \textbf{key}: $K = X W^K$, $2 \times 64$;
+  \item \textbf{value}: $V = X W^V$, $2 \times 64$;
+  \item[5.] per ogni parola, si confronta la sua query con le key di tutte: il prodotto scalare $q_i \cdot k_j$ è un
+        \textbf{punteggio} di corrispondenza (vettori paralleli = buona corrispondenza, come in Word2Vec);
+  \item[6.] i punteggi si riscalano e passano in una softmax; ogni value viene moltiplicato per il proprio peso;
+  \item[7.] i value pesati si sommano: è l'embedding raffinato $z_i$ della parola.
+\end{enumerate}
+Perché $d = 64 < 512$? Ogni matrice guarda un solo aspetto della parola (cosa cerca, cosa offre): comprimere costringe a tenere
+l'essenziale, ed è anche più economico. ``Hanno trovato che 64 basta'' (\rif{2026-11-25}{25/11}). Le tre matrici non ``cadono dal
+cielo'': nel codice sono tre layer lineari $512 \to 64$, inizializzati a caso e addestrati; query, key e value si ottengono facendo
+passare gli embedding attraverso questi layer.
+\begin{esempio}[numeri della slide (inventati, per spiegare)]
+Per la prima parola: $q_1 \cdot k_1 = 112$, $q_1 \cdot k_2 = 96$. Divisi per $\sqrt{d} = 8$ diventano 14 e 12; la softmax dà
+$0{,}88$ e $0{,}12$. Quindi $z_1 = 0{,}88\, v_1 + 0{,}12\, v_2$: la prima parola tiene soprattutto sé stessa (succede spesso) e prende
+un po' dalla seconda.
+\end{esempio}
+Il docente collega il meccanismo alle GNN (cap.~\ref{cap:cnn-gnn}): è un \textbf{message passing pesato} in cui tutti parlano con tutti;
+i value sono i messaggi, e alla fine vanno aggregati.
+
+\subsection{Tutto in parallelo}
+Le stesse operazioni si scrivono come prodotti tra matrici (slide 9, pp.~73--76): niente ciclo parola per parola.
+\[
+Z = \mathrm{softmax}\!\left(\frac{Q K^{\top}}{\sqrt{d_k}}\right) V, \qquad Q = XW^Q,\; K = XW^K,\; V = XW^V .
+\]
+$QK^\top$ ($N \times N$) contiene i punteggi di tutte le coppie di parole; la softmax è per riga. È la formula che il docente mostra
+nel codice dell'\emph{Annotated Transformer}. Il collo di bottiglia sequenziale dell'encoder RNN sparisce, al prezzo di far parlare
+ogni parola con tutte le altre (\textbf{attention globale}): le operazioni crescono come $O(N^2)$. Per questo esiste un numero massimo
+di token.
+
+\subsection{Multi-head attention}
+Con una sola ``testa'' ogni parola tende a guardare soprattutto sé stessa (slide 9, pp.~77--78). La soluzione è la \textbf{multi-head
+attention}: più teste, ognuna con le proprie $W^Q$, $W^K$, $W^V$, ognuna libera di concentrarsi su aspetti diversi dell'input. Le
+uscite delle teste si \textbf{concatenano} e una proiezione appresa le riporta alla dimensione di partenza: i vari punti di vista
+convergono in uno (\rif{2026-11-25}{25/11}).
+
+Perché le teste imparano cose diverse? Partono da \textbf{inizializzazioni casuali diverse}, e l'aggregazione finale lascia al modello
+la libertà di usarle in modo diverso. Il docente lo paragona al backoff casuale contro le collisioni nelle reti: la casualità è la
+soluzione più semplice ed efficace. È una soluzione ``di forza bruta'' (più pesi, più dati), resa possibile dalle GPU.
+\begin{verifica}
+In aula il docente cita ``12 teste, credo'' per il Transformer originale. L'articolo usa 8 teste nel modello base; 12 è il numero di
+BERT-base.
+\end{verifica}
+
+\subsection{Un layer dopo l'altro}
+Ogni layer dell'encoder (slide 9, pp.~80--93):
+\begin{enumerate}
+  \item \textbf{self-attention}: le parole parlano tra loro, $x_i \to z_i$;
+  \item \textbf{feed-forward}: ``post-processa'' i contributi, $z_i \to r_i$, con le stesse dimensioni dell'input.
+\end{enumerate}
+Le uscite $r_1, r_2, r_3$ entrano nel layer successivo, che ha la stessa struttura ma \textbf{pesi propri}: non è la stessa
+self-attention né la stessa feed-forward di prima. Il numero di layer è un iperparametro (6 nell'originale; i modelli successivi ne
+usano di più). In cima ci sono gli \textbf{embedding finali dell'encoder}, uno per parola. Come nelle CNN, gli studi di
+\en{mechanistic interpretability} mostrano che i primi layer catturano soprattutto la sintassi e gli ultimi la semantica.
+
+Cosa ci si fa:
+\begin{itemize}
+  \item tradurre o generare, passandoli al decoder;
+  \item classificare \textbf{ogni token}, con una testa di classificazione su ciascun embedding;
+  \item classificare la \textbf{frase}, con un token messo all'inizio e usato come rappresentante (cap.~\ref{cap:pretrained}).
+\end{itemize}
+\begin{integrazione}[Add \& Norm]
+Nell'articolo ogni sotto-blocco (attention, feed-forward) è avvolto da una connessione residua e da una layer normalization:
+l'uscita è $\mathrm{LayerNorm}(x + \mathrm{Sublayer}(x))$. La connessione residua è la ``scorciatoia'' che il docente indica come
+motivo per cui i gradienti non svaniscono: all'indietro il gradiente passa anche per la via diretta.
+\end{integrazione}
+
+\subsection{Il codice: The Annotated Transformer}
+In aula (\rif{2026-11-25}{25/11}) il docente mostra l'implementazione dell'\emph{Annotated Transformer}: un encoder con $N = 6$ layer
+clonati; ogni layer con self-attention, feed-forward e normalizzazioni; una funzione di attention che calcola $QK^\top/\sqrt{d_k}$,
+softmax, dropout opzionale e prodotto per $V$; un blocco multi-head con \textbf{quattro} layer lineari (query, key, value e la
+proiezione che unisce le teste). Il messaggio: le matrici apprese sono semplici layer lineari; il bello è come si combinano.
+\begin{integrazione}[self-attention a una testa in PyTorch (scritto dai redattori)]
+\begin{lstlisting}
+import math, torch, torch.nn as nn
+
+class SelfAttention(nn.Module):
+    def __init__(self, h=512, d=64):
+        super().__init__()
+        self.W_q = nn.Linear(h, d)   # matrici apprese, inizializzate a caso
+        self.W_k = nn.Linear(h, d)
+        self.W_v = nn.Linear(h, d)
+
+    def forward(self, x, mask=None):            # x: (batch, N, h)
+        q, k, v = self.W_q(x), self.W_k(x), self.W_v(x)   # (batch, N, d)
+        scores = q @ k.transpose(-2, -1) / math.sqrt(q.size(-1))  # (batch, N, N)
+        if mask is not None:                    # es. ignora il padding
+            scores = scores.masked_fill(mask == 0, float('-inf'))
+        weights = scores.softmax(dim=-1)        # una distribuzione per riga
+        return weights @ v                      # (batch, N, d)
+\end{lstlisting}
+\end{integrazione}
+
+% =====================================================================
+\section{Il decoder}
+\subsection{Ancora autoregressivo}
+Il decoder del Transformer elabora gli embedding finali dell'encoder ($r_1, r_2, r_3$, uno per parola): la stessa intuizione
+dell'attention nelle RNN, ``perché sprecare il lavoro dell'encoder?'' (slide 9, pp.~95--100). Ogni blocco del decoder è quasi uguale a
+quello dell'encoder; l'unica aggiunta è l'\textbf{encoder-decoder attention} (cross-attention), che confronta l'input del decoder con
+l'output dell'encoder (slide 9, pp.~101--105).
+
+In inferenza il decoder resta \textbf{autoregressivo}: genera una parola alla volta, come le RNN e come GPT (slide 9, p.~106). Il
+linguaggio è discreto, non continuo: è difficile prevedere cosa viene dopo senza aver deciso cosa viene prima. Secondo il docente le
+correlazioni tra parole lontane sono troppo deboli per generare tutto insieme. Con le immagini la generazione non sequenziale funziona
+meglio, e anche noi parliamo una parola alla volta (\rif{2026-11-25}{25/11}).
+
+\subsection{Un passo di decodifica}
+Traduzione di \emph{Je suis étudiant} (slide 9, pp.~107--123):
+\begin{enumerate}
+  \item si parte da \code{<BOS>}, come nella RNN;
+  \item \textbf{self-attention} tra le parole già prodotte; al primo passo c'è solo \code{<BOS>}, che si raffina da solo ($z_1$);
+  \item \textbf{cross-attention}: il decoder guarda gli embedding dell'encoder ($z_1 \to e_1$);
+  \item \textbf{feed-forward}: post-processing ($e_1 \to r_1$);
+  \item si ripete per tutti i layer del decoder;
+  \item in cima, una \textbf{testa di classificazione} (layer lineare $512 \times V$ più softmax) dà una probabilità per ogni parola
+        del vocabolario ($V \approx 170\,000$ parole inglesi). Lo scopo di ogni embedding in cima è predire la parola
+        \textbf{successiva};
+  \item si sceglie una parola, per esempio la più probabile (\textbf{greedy}): \emph{I};
+  \item la si aggiunge all'input (\code{<BOS>} \emph{I}) e si ripete, fino a \code{<EOS>}.
+\end{enumerate}
+Da 3 parole in ingresso si arriva a 4 in uscita (\emph{I am a student}): gestire la lunghezza variabile e decidere quando fermarsi è
+compito del modello. Tutto funziona solo se ogni pezzo è ben addestrato: le matrici di self-attention, gli embedding dell'encoder, la
+cross-attention, la testa di classificazione.
+\begin{integrazione}[masked self-attention]
+Nel decoder la self-attention è \textbf{mascherata}: ogni posizione può guardare solo le parole precedenti. In training si passa al
+decoder tutta la frase corretta (teacher forcing), e la maschera impedisce di ``sbirciare'' le parole che deve predire. È questo che
+permette di addestrare il decoder in parallelo pur generando in modo autoregressivo.
+\end{integrazione}
+
+\subsection{Cross-attention}
+\begin{definizione}[cross-attention (encoder-decoder attention) --- slide 9, pp.~124--131]
+Attention in cui le \textbf{query} vengono dal decoder e le \textbf{key} e i \textbf{value} dall'encoder. Gli embedding del decoder
+``chiedono'' un raffinamento; quelli dell'encoder contribuiscono in base a quanto corrispondono (key) e a quanto valgono (value).
+\end{definizione}
+Con 4 parole già nel decoder ($z_1, \ldots, z_4$: \code{<BOS>} \emph{I am a}) e 3 nell'encoder ($r_1, r_2, r_3$):
+\[
+\underbrace{Q}_{4 \times 64} = Z\, W^Q, \quad \underbrace{K}_{3 \times 64} = R\, W^K, \quad \underbrace{V}_{3 \times 64} = R\, W^V,
+\qquad
+\underbrace{\mathrm{softmax}\!\left(\tfrac{QK^\top}{\sqrt{d_k}}\right)}_{4 \times 3} \underbrace{V}_{3 \times 64} = \underbrace{E}_{4 \times 64}.
+\]
+Tre token contribuiscono a quattro, e i conti tornano: lunghezze diverse in ingresso e in uscita \textbf{senza comprimere} nulla in un
+solo stato, a differenza della LSTM. A ogni passo si usano tutti gli embedding dell'encoder insieme. Le matrici della cross-attention
+sono diverse da quelle dell'encoder e cambiano da layer a layer; anche qui ci sono più teste.
+
+\subsection{Il quadro completo}
+Le parole in ingresso diventano embedding, che l'encoder raffina layer dopo layer; il decoder, partendo da \code{<BOS>}, raffina le
+parole già prodotte guardandosi tra loro (self-attention) e guardando l'encoder (cross-attention), e predice la successiva fino a
+\code{<EOS>} (slide 9, pp.~132--140). In tutto circa 60 milioni di pesi.
+
+Il docente ricorda il costo (\rif{2026-11-25}{25/11}): la strada scelta è scalare risorse e dati più che comprimere meglio, e i
+modelli attuali sono enormemente più grandi. Rendere questi modelli più efficienti (quantizzazione, distillazione, attention non
+completa) è un tema aperto, anche per l'impatto ambientale.
+
+% =====================================================================
+\section{Il training del Transformer originale}
+Il Transformer è addestrato a \textbf{ricostruire la verità di base} (slide 9, pp.~142--158). Gli embedding servono a predire la
+parola successiva: se la predizione (argmax) è \emph{I} e la verità è \emph{I}, bene; se predice \emph{love} e la verità è \emph{am},
+errore. È una \textbf{classificazione} sul vocabolario:
+\begin{itemize}
+  \item loss = \textbf{cross-entropy} (``la stessa dei lab'');
+  \item la loss allena \textbf{tutto} il Transformer: con la backpropagation risale dalla testa di classificazione fino ai primi
+        layer, encoder compreso, che impara dalla ricostruzione.
+\end{itemize}
+Per una coppia di lingue servono corpora paralleli molto grandi: l'articolo usa WMT 2014, circa 4,5 milioni di coppie di frasi per
+inglese--tedesco e 36 milioni per inglese--francese (slide 10, p.~48). Cambiare coppia di lingue vuol dire un nuovo corpus allineato;
+si può al massimo riusare l'encoder se la lingua di partenza è la stessa. Il Transformer batteva le LSTM, ma secondo il docente la
+traduzione restava lontana dall'essere buona: la svolta vera è arrivata con il \textbf{self-supervised learning} (cap.~\ref{cap:pretrained}).
+
+% =====================================================================
+\section{Osservazioni finali}
+Dalle ultime slide (slide 9, pp.~159--163) e dai commenti in aula:
+\begin{itemize}
+  \item il Transformer originale è ancora un modello \textbf{supervisionato}: per tradurre servono coppie (frase originale,
+        traduzione corretta), costose da ottenere;
+  \item il numero di token che può elaborare è \textbf{limitato} (\en{context size}): è un parametro del modello e cresce con la sua
+        dimensione, per esempio 512 per BERT e 400\,000 per GPT-5 secondo la slide. Il costo $O(N^2)$ è il motivo per cui gli assistenti
+        di programmazione, a un certo punto, riassumono la conversazione;
+  \item molti dettagli sono stati omessi di proposito; il Transformer non va implementato da zero. Per chi vuole approfondire: slide
+        dell'anno scorso, \emph{The Illustrated Transformer}, \emph{The Annotated Transformer}, il libro \emph{Hands-On Large Language
+        Models}.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Meccanismo} & \textbf{Chi guarda chi} & \textbf{Dove}\\
+\midrule
+Attention (con RNN) & uno contro molti: uno stato del decoder pesa gli stati dell'encoder & seq2seq con LSTM, prima del Transformer\\
+Self-attention & molti contro molti: ogni parola guarda tutte quelle della stessa sequenza & encoder e decoder (nel decoder solo le
+parole già prodotte)\\
+Cross-attention & query dal decoder, key e value dall'encoder & solo nel decoder\\
+Multi-head & più teste con matrici proprie, uscite concatenate e proiettate & sia la self- sia la cross-attention\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{sintesi}
+\begin{itemize}
+  \item Seq2seq con LSTM: lento, smemorato, decoder legato a un solo stato, gradienti instabili. L'attention tiene tutti gli stati.
+  \item Transformer: niente RNN; l'encoder elabora tutte le parole insieme e produce embedding \textbf{contestuali}, uno per parola.
+  \item Self-attention: tre matrici \textbf{apprese} (query, key, value); punteggi query--key, softmax, somma pesata dei value; tutto in
+        forma matriciale, $O(N^2)$.
+  \item Multi-head per avere più punti di vista; layer impilati con pesi propri; posizione aggiunta con un positional embedding.
+  \item Decoder: autoregressivo da \code{<BOS>} a \code{<EOS>}, con self-attention e cross-attention (query dal decoder, key e value
+        dall'encoder) e una testa di classificazione sul vocabolario.
+  \item Training: cross-entropy sulla parola successiva, ma con dati supervisionati (coppie di frasi) e contesto limitato.
+\end{itemize}
+\end{sintesi}

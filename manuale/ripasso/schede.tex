@@ -88,11 +88,43 @@ Embedding appreso & nominale ad \textbf{alta cardinalità} con una rete neurale 
 Bag of words (count vectorizer, TF-IDF) & frequenze dei token in una frase o sequenza; baseline solida, anche per modelli shallow & perde ordine e semantica; dimensione = vocabolario\\
 Embedding supervisionato & ciò che serve per \textbf{quel} task (label esterne) & servono label; sub-ottimo per altri task\\
 Word2Vec (skip-gram, CBOW) & semantica dal \textbf{contesto} (ipotesi distribuzionale), senza label; si pre-addestra e si riusa & un vettore per token (non contestuale); OOV; token rari; aggregazione per le frasi\\
-DarkVec & comportamento di un IP dagli IP che scandiscono gli stessi servizi nello stesso periodo & IP nuovi = OOV: serve riaddestrare o l'approccio incrementale (i-DarkVec)\\
+DarkVec & comportamento di un IP dagli IP che scandiscono gli stessi servizi nello stesso periodo & IP nuovi = OOV: serve riaddestrare o l'approccio incrementale (i-DarkVec); vale solo su traffico non richiesto\\
+Transformer (encoder) & embedding \textbf{contestuali}: ogni token guarda tutti gli altri (self-attention); un embedding per token, o per la frase tramite \code{[CLS]} & costo $O(N^2)$, contesto massimo fisso; addestrato da zero serve un dataset enorme\\
+Tokenizer subword & spezza le parole in pezzi frequenti (BPE, WordPiece, Unigram): vocabolario di 30k--100k token, niente OOV & addestrato su un corpus: su testi diversi (es.\ codice) è meno efficiente; va in coppia con il modello\\
 \bottomrule
 \end{tabularx}
 \end{center}
-Riferimenti: cap.~\ref{cap:embedding}, \ref{cap:word2vec}, \ref{cap:darkvec}.
+Riferimenti: cap.~\ref{cap:embedding}, \ref{cap:word2vec}, \ref{cap:darkvec}, \ref{cap:transformer}, \ref{cap:pretrained}.
+
+\section{Le attention del Transformer}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3cm}}
+\toprule
+\textbf{Meccanismo} & \textbf{Query da} & \textbf{Key e value da} & \textbf{Dove}\\
+\midrule
+Attention (RNN) & stato del decoder (uno) & tutti gli stati dell'encoder & seq2seq con LSTM\\
+Self-attention & ogni token della sequenza & tutti i token della stessa sequenza & encoder; decoder sui token già prodotti\\
+Cross-attention & token del decoder & embedding finali dell'encoder & solo decoder\\
+Multi-head & $h$ teste con $W^Q, W^K, W^V$ proprie & come sopra & concatenazione + proiezione appresa\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} X}
+\toprule
+\textbf{Problema delle RNN} & \textbf{Come lo risolve il Transformer}\\
+\midrule
+Lente (sequenziali) & self-attention in forma matriciale: tutte le parole insieme (in training; in inferenza il decoder resta autoregressivo)\\
+Smemorate (un solo stato) & un embedding per parola, nessuno scartato; il decoder li guarda tutti con la cross-attention\\
+Gradienti instabili & skip connection (connessioni residue) attorno ai blocchi\\
+Parole senza contesto (Word2Vec) & embedding contestuali; ordine recuperato con il positional embedding\\
+Parole nuove e rare & tokenizer a subword\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Riferimenti: cap.~\ref{cap:transformer}, \ref{cap:pretrained}.
 
 \section{Scaling e split}
 \begin{center}

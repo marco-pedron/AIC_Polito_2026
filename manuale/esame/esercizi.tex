@@ -35,6 +35,11 @@ Rispondi in 10--15 righe, con esempi di cybersecurity dove possibile.
   \item\label{es:a17} Ti viene mostrata la formula $\frac{1}{T}\sum_{t}\sum_{-c\le j\le c,\, j\ne 0}\log p(w_{t+j}\mid w_t)$ con $p(w_{t+j}\mid w_t) = \exp(e_{t+j}^{\top}e_t)/\sum_{w}\exp(e_w^{\top}e_t)$. Da dove viene, cosa rappresenta ogni termine, qual è l'intuizione? Perché in pratica si usa il negative sampling?
   \item\label{es:a18} Quali sono i limiti di Word2Vec? Per ciascuno fai un esempio sul linguaggio naturale e uno di cybersecurity.
   \item\label{es:a19} DarkVec: perché una darknet è un buon punto di osservazione, come si costruiscono le ``frasi'' e su quale ipotesi si basa il metodo? Funzionerebbe sul traffico di tutti i giorni?
+  \item\label{es:a20} Perché un encoder-decoder basato su LSTM traduce male le frasi lunghe? Per ciascun limite spiega come lo affronta il Transformer.
+  \item\label{es:a21} Spiega la self-attention: cosa sono query, key e value, da dove vengono, come si combinano per ottenere l'embedding raffinato di una parola. Perché si usano più teste?
+  \item\label{es:a22} Distingui attention (con le RNN), self-attention e cross-attention. Che ruolo ha la cross-attention nel decoder, e perché il decoder resta autoregressivo?
+  \item\label{es:a23} Confronta gli embedding di Word2Vec con quelli prodotti dall'encoder di un Transformer. Cosa si può fare con gli embedding finali dell'encoder?
+  \item\label{es:a24} Che cos'è un tokenizer? Perché i modelli linguistici lavorano su token subword, cosa produce il tokenizer e perché tokenizer e modello vanno usati in coppia?
 \end{enumerate}
 
 \section{Esercizi su pipeline, calcoli e codice}
@@ -196,6 +201,40 @@ IP1 $\to$ 22/TCP, IP3 $\to$ 445/TCP, IP2 $\to$ 445/TCP.
   \item Con finestra $c = 1$, elenca le coppie (centrale, contesto) dello skip-gram per la frase di 22/TCP.
   \item Perché la frase unica porterebbe a conclusioni sbagliate?
   \item Il giorno dopo compare IP5. Cosa succede con DarkVec e cosa propone i-DarkVec?
+\end{enumerate}
+
+\subsection*{Esercizio 16 --- Self-attention a mano}\label{es:e16}
+Una frase di due token ha già query, key e value (una sola testa, $d_k = 4$):
+\[
+q_1 = (1,1,1,1),\; q_2 = (1,1,0,0), \qquad k_1 = (1,1,1,1),\; k_2 = (1,1,0,0), \qquad v_1 = (10, 0),\; v_2 = (0, 10).
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Calcola i punteggi $q_i \cdot k_j$ e riscalali dividendo per $\sqrt{d_k}$.
+  \item Applica la softmax per riga ($e \approx 2{,}718$) e calcola gli embedding raffinati $z_1$ e $z_2$. Interpreta il risultato.
+  \item Da dove vengono $q$, $k$ e $v$? Cosa viene appreso durante il training?
+  \item Quanti pesi di attention calcola una testa per una frase di 512 token? Cosa implica per frasi più lunghe?
+\end{enumerate}
+
+\subsection*{Esercizio 17 --- Dimensioni nel decoder}\label{es:e17}
+Un Transformer traduce una frase di 3 token; il decoder ha già prodotto 4 token (\code{<BOS>} \emph{I am a}). Dimensione nascosta
+$H = 512$, $h = 8$ teste con $d = 64$, vocabolario di uscita di 30\,000 token.
+\begin{enumerate}[label=(\alph*)]
+  \item Nella cross-attention di una testa: forme di $Q$, $K$, $V$, dei pesi di attention e dell'uscita.
+  \item Che forma ha l'uscita dopo aver concatenato le 8 teste? A cosa serve la proiezione finale?
+  \item Quanti parametri ha la testa di classificazione (layer lineare $H \to$ vocabolario, con bias)? Cosa restituisce, e come si sceglie la parola successiva?
+  \item Perché i token del decoder (4) possono essere più di quelli dell'encoder (3)? Cosa ferma la generazione?
+\end{enumerate}
+
+\subsection*{Esercizio 18 --- Il tokenizer}\label{es:e18}
+Un tokenizer WordPiece giocattolo ha il vocabolario: \code{[PAD]}=0, \code{[UNK]}=1, \code{[CLS]}=2, \code{[SEP]}=3, \emph{the}=4,
+\emph{malware}=5, \emph{trick}=6, \emph{\#\#bot}=7, \emph{steals}=8, \emph{data}=9, \emph{new}=10. Lunghezza massima 8 token (speciali
+inclusi), con padding e troncamento.
+\begin{enumerate}[label=(\alph*)]
+  \item Scrivi \code{input\_ids} e \code{attention\_mask} di ``the trickbot malware steals data'' e di ``new malware''.
+  \item Cosa succede a ``the new trickbot malware steals the data''?
+  \item Calcola il rapporto parole/token (senza speciali) della prima frase. Cosa ti aspetti usando un tokenizer addestrato su Wikipedia
+        per tokenizzare codice sorgente?
+  \item Un collega passa questi \code{input\_ids} a un modello con un altro tokenizer. Cosa succede?
 \end{enumerate}
 
 % =====================================================================
@@ -362,8 +401,51 @@ La darknet non offre servizi e non risponde: ogni pacchetto è non richiesto (sc
 uno scopo. Dati: solo IP e porte (categorici), enormi, senza label, mutevoli $\Rightarrow$ embedding self-supervised. Frasi: sequenze di
 IP sorgente in ordine di arrivo, una per servizio (porta/protocollo); parole = IP. Ipotesi: gli IP che compaiono insieme nel tempo sugli
 stessi servizi si comportano in modo simile (botnet coordinate). Sul traffico ordinario la co-occorrenza temporale è dominata da utenti e
-servizi legittimi non correlati: l'ipotesi non è garantita e va verificata (domanda indicata come possibile dal docente nelle slide).
-(rif.\ \rif{2026-11-23}{23/11}; cap.~\ref{cap:darkvec})
+servizi legittimi non correlati. Risposta del docente: \textbf{no}, il metodo si regge sull'ipotesi del traffico \textbf{non richiesto}
+(chi arriva non dovrebbe esserci; arrivare in compagnia e con costanza è sospetto), che sul traffico ordinario cade (``possibile domanda
+d'esame'').
+(rif.\ \rif{2026-11-23}{23/11}, \rif{2026-11-24}{24/11}; cap.~\ref{cap:darkvec})
+\end{soluzione}
+
+\begin{soluzione}[A20 -- Dalle LSTM al Transformer]
+(1) Lento: l'encoder LSTM legge una parola alla volta $\to$ self-attention in forma matriciale, tutte le parole insieme (in training).
+(2) Smemorato: un solo stato riassume la frase e l'inizio si perde $\to$ un embedding per parola, nessuno scartato. (3) Il decoder vede solo
+lo stato $\to$ cross-attention su tutti gli embedding dell'encoder. (4) Gradienti che svaniscono o esplodono lungo la catena
+($0{,}9^{50} \approx 0{,}005$) $\to$ skip connection. Prezzo: costo $O(N^2)$ e contesto massimo; il decoder resta autoregressivo in
+inferenza. (rif.\ \rif{2026-11-24}{24/11}, \rif{2026-11-25}{25/11}; cap.~\ref{cap:transformer})
+\end{soluzione}
+
+\begin{soluzione}[A21 -- Self-attention]
+Ogni parola guarda tutte le altre (molti contro molti) per ottenere un embedding contestuale. Tre matrici \textbf{apprese} (layer lineari
+inizializzati a caso e addestrati): $W^Q$ (cosa la parola cerca), $W^K$ (cosa offre), $W^V$ (quanto vale di per sé). Moltiplicando gli
+embedding per le matrici si ottengono query, key e value; il prodotto scalare query--key, riscalato e passato nella softmax, dà i pesi;
+l'embedding raffinato è la somma dei value pesati: $\mathrm{softmax}(QK^\top/\sqrt{d_k})V$. Analogia: una città ricca ma isolata vale
+meno di quanto sembri. Più teste perché con una sola ogni parola tende a guardare sé stessa: matrici diverse (inizializzazioni diverse)
+danno punti di vista diversi, concatenati e proiettati in uno. (rif.\ \rif{2026-11-25}{25/11})
+\end{soluzione}
+
+\begin{soluzione}[A22 -- Tre attention]
+Attention (RNN): uno contro molti, uno stato del decoder pesa tutti gli stati dell'encoder. Self-attention: molti contro molti dentro la
+stessa sequenza (encoder; nel decoder sui token già prodotti). Cross-attention: query dal decoder, key e value dagli embedding finali
+dell'encoder; è il modo in cui il decoder ``tiene traccia'' della frase sorgente a ogni passo, con lunghezze diverse senza comprimere in un
+solo stato. Il decoder resta autoregressivo: produce un token alla volta da \code{<BOS>} a \code{<EOS>} usando i token già prodotti; il
+linguaggio è discreto e le parole successive dipendono da quelle scelte prima. (rif.\ \rif{2026-11-24}{24/11}, \rif{2026-11-25}{25/11})
+\end{soluzione}
+
+\begin{soluzione}[A23 -- Embedding non contestuali e contestuali]
+Word2Vec: un vettore per parola, fisso dopo il training (un dizionario); \emph{mouse} o \emph{bank} hanno un solo embedding, spostato
+verso il significato più frequente. Encoder Transformer: l'embedding dipende dalla frase, perché ogni token si raffina guardando gli
+altri, layer dopo layer (i primi più sintattici, gli ultimi più semantici). Con gli embedding finali: classificare ogni token (es.\
+named entity recognition), classificare la frase con il token \code{[CLS]} in testa, oppure passarli al decoder per tradurre o generare.
+(rif.\ \rif{2026-11-23}{23/11}, \rif{2026-11-25}{25/11})
+\end{soluzione}
+
+\begin{soluzione}[A24 -- Tokenizer]
+Componente addestrato su un corpus per dividere il testo in token con un budget di vocabolario (30k--100k): BPE (GPT), WordPiece (BERT),
+Unigram (T5). Subword perché le parole intere danno vocabolari enormi e OOV, i caratteri sprecano il contesto fisso e non portano
+semantica; i subword compongono parole rare o nuove da pezzi noti. Produce \code{input\_ids} (con token speciali come \code{[CLS]},
+\code{[SEP]}), tronca al contesto massimo, aggiunge padding e la \code{attention\_mask}. In coppia perché ogni ID punta a una riga del
+\code{nn.Embedding} del modello: con un altro tokenizer gli ID non corrispondono. (rif.\ \rif{2026-11-25}{25/11}; cap.~\ref{cap:pretrained})
 \end{soluzione}
 
 \subsection*{Esercizi}
@@ -535,3 +617,41 @@ batch giornalieri e aggiorna gli embedding partendo da quelli già noti (ancore)
 
 (cap.~\ref{cap:darkvec})
 \end{soluzione}
+
+\begin{soluzione}[Esercizio 16 -- Self-attention a mano]
+(a) $q_1 \cdot k_1 = 4$, $q_1 \cdot k_2 = 2$, $q_2 \cdot k_1 = 2$, $q_2 \cdot k_2 = 2$; divisi per $\sqrt{4} = 2$: riga 1 $(2, 1)$,
+riga 2 $(1, 1)$.
+(b) Riga 1: $e^2/(e^2 + e) = 1/(1 + e^{-1}) \approx 0{,}73$ e $0{,}27$; riga 2: $0{,}5$ e $0{,}5$. Quindi
+$z_1 = 0{,}73\,v_1 + 0{,}27\,v_2 \approx (7{,}3;\ 2{,}7)$ e $z_2 = (5;\ 5)$. Il primo token guarda soprattutto sé stesso; il secondo
+pesa i due token allo stesso modo.
+(c) Da $q = xW^Q$, $k = xW^K$, $v = xW^V$: si apprendono le matrici $W^Q$, $W^K$, $W^V$ (e il resto della rete), non i pesi di
+attention, che si ricalcolano per ogni frase.
+(d) $512^2 = 262\,144$ pesi per testa e per layer: il costo cresce come $N^2$, per questo il contesto è limitato.
+(cap.~\ref{cap:transformer})
+\end{soluzione}
+
+\begin{soluzione}[Esercizio 17 -- Dimensioni nel decoder]
+(a) $Q = Z W^Q$: $4 \times 64$ (dal decoder); $K = R W^K$ e $V = R W^V$: $3 \times 64$ (dall'encoder); pesi
+$\mathrm{softmax}(QK^\top/\sqrt{64})$: $4 \times 3$; uscita $4 \times 3 \cdot 3 \times 64 = 4 \times 64$.
+(b) $4 \times (8 \cdot 64) = 4 \times 512$; la proiezione appresa ($512 \times 512$) unisce i punti di vista delle teste e riporta alla
+dimensione del modello, così il layer successivo riceve la stessa forma.
+(c) $512 \cdot 30\,000 + 30\,000 = 15\,390\,000$ parametri. Con la softmax restituisce una probabilità per ogni token del vocabolario; si
+sceglie per esempio il più probabile (greedy) e lo si aggiunge all'input del decoder.
+(d) La cross-attention funziona con qualsiasi numero di query (4) e di key (3): la lunghezza dell'uscita non è legata a quella
+dell'ingresso. La generazione si ferma quando il modello produce \code{<EOS>} (o al contesto massimo).
+(cap.~\ref{cap:transformer})
+\end{soluzione}
+
+\begin{soluzione}[Esercizio 18 -- Il tokenizer]
+(a) ``the trickbot malware steals data'' $\to$ \code{[CLS]} the trick \#\#bot malware steals data \code{[SEP]}: \code{input\_ids} =
+(2, 4, 6, 7, 5, 8, 9, 3), \code{attention\_mask} = (1, 1, 1, 1, 1, 1, 1, 1). ``new malware'' $\to$ (2, 10, 5, 3, 0, 0, 0, 0), mask
+(1, 1, 1, 1, 0, 0, 0, 0): la self-attention ignora il padding.
+(b) Diventa 10 token con gli speciali: si tronca a 8 tenendo \code{[CLS]} e \code{[SEP]}: (2, 4, 10, 6, 7, 5, 8, 3); ``the data'' si
+perde.
+(c) 5 parole su 6 token $\approx 0{,}83$. Sul codice un tokenizer addestrato su Wikipedia spezza molto di più (identificatori, simboli):
+il rapporto scende sotto il valore tipico di circa 0,75 e il contesto si riempie prima.
+(d) Gli ID puntano a righe diverse dell'\code{nn.Embedding} dell'altro modello: il testo viene ``letto'' come token sbagliati. Tokenizer
+e modello vanno in coppia.
+(rif.\ \rif{2026-11-25}{25/11}; cap.~\ref{cap:pretrained})
+\end{soluzione}
+

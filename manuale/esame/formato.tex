@@ -95,6 +95,13 @@ introdotto durante il corso. Corso utile come base (non obbligatorio):
   \item NLP e clustering per il rilevamento di botnet (6 h)
 \end{enumerate}
 \end{multicols}
+\begin{nota}[Lab~4 e ultime settimane (\rif{2026-11-24}{24/11}, \rif{2026-11-25}{25/11})]
+In aula il Prof.~Boffa ha descritto il \textbf{Lab~4} (mercoledì 2/12) in modo diverso dal programma: si parte da un Transformer
+\textbf{pre-addestrato} (BERT, encoder-only) e lo si adatta con il fine-tuning a un compito di \en{named entity recognition} su testi
+di cybersecurity, con la libreria \code{transformers} di Hugging Face e statistiche sui tokenizer (cap.~\ref{cap:pretrained}). Il testo
+del lab non è ancora uscito. Altri appuntamenti: martedì 1/12 seminario di Vera Rimmer (KU Leuven) sullo shortcut learning; un secondo
+seminario di Idilio Drago (Università di Torino); una simulazione d'esame.
+\end{nota}
 
 \section{Laboratori e report}
 
@@ -186,6 +193,11 @@ ragionare, non a essere memorizzate. Esempi di domande nei cap.~\ref{cap:quiz} e
 Stessa linea del Prof.~Boffa (\rif{2026-11-23}{23/11}): nessuna formula da scrivere, ma può mostrarne una (es.\ quella dello
 skip-gram) e chiedere di commentarla, cioè da dove viene, cosa significano i termini e qual è l'intuizione. Attenzione a non
 confondere embedding \textbf{non contestuali} (Word2Vec) e \textbf{contestuali} (transformer).
+Sul Transformer (\rif{2026-11-24}{24/11}, \rif{2026-11-25}{25/11}): negli scritti dell'anno scorso è una delle parti più difficili; conta
+l'intuizione, non la matematica. Ma con i nomi giusti: la self-attention impara \textbf{tre matrici apprese} (``domanda che faccio
+spesso''); attention, self-attention e cross-attention sono cose diverse; sapere cosa vuol dire \textbf{autoregressivo}. Le analogie
+vanno bene, scritte con parole proprie. Su DarkVec: non si può usare sul traffico ordinario, perché manca l'ipotesi del traffico non
+richiesto.
 \end{esame}
 
 \section{Voto finale}
@@ -231,6 +243,8 @@ $24{,}2 \Rightarrow 24$.
 \rif{2026-11-09}{09/11} & Notebook di anomaly detection su KDD99: preprocessing, PCA/t-SNE, OC-SVM, LOF, k-means, DBSCAN, Isolation Forest, autoencoder & 5 (pp.\ 33--57), 6\\
 \rif{2026-11-11}{11/11} & Presentazione del Lab~3 (Task~5 eliminato) & ---\\
 \rif{2026-11-23}{23/11} & NLP, bag of words, Word2Vec (skip-gram, negative sampling, limiti); DarkVec: darknet e idea & 7 (tutte), 8 (pp.\ 1--49)\\
+\rif{2026-11-24}{24/11} & DarkVec: frasi per servizio, risultati, i-DarkVec; seq2seq con LSTM, attention, panoramica del Transformer & 8 (pp.\ 46--90), 9 (pp.\ 1--45)\\
+\rif{2026-11-25}{25/11} & Transformer: self-attention, multi-head, decoder, cross-attention, training; positional embedding; tokenizer; notebook \code{01\_tokenizer} & 9 (tutte), 10 (pp.\ 1--45)\\
 \bottomrule
 \end{tabularx}
 \end{center}
