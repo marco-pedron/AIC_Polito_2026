@@ -1,6 +1,6 @@
 \chapter{Tokenizer e modelli pre-addestrati}
 \label{cap:pretrained}
-\fonti{\rif{2026-11-25}{25/11}}{10\_Pretrained\_Models, pp.\ 1--111}
+\fonti{\rif{2026-11-25}{25/11}, \rif{2026-11-30}{30/11}}{10\_Pretrained\_Models, pp.\ 1--111}
 
 Ultima deck del corso. Il percorso (slide 10, pp.~2--5) ha tre tappe:
 \begin{enumerate}
@@ -13,11 +13,11 @@ Il docente la presenta come la parte più utile per il lab, ``solo un poco incre
 un modello che esiste già e lo si adatta con un ``tocco gentile''. Secondo il docente bastano circa 360 esempi etichettati per insegnare
 a un Transformer un compito che prima non sapeva fare (\rif{2026-11-25}{25/11}).
 
-\begin{verifica}
-Lezioni: il 25/11 sono state spiegate le pp.~1--45 (tokenizer) e il notebook \code{01\_tokenizer}; pre-training e fine-tuning
-(pp.~46--111) e i notebook sul named entity recognition sono previsti per il 30/11. Le sezioni corrispondenti sono per ora una scaletta
-dalle slide.
-\end{verifica}
+\begin{nota}[Copertura in aula]
+25/11: pp.~1--45 (tokenizer) e inizio del notebook \code{01\_tokenizer}. 30/11: fine del notebook \code{01}, pp.~46--83
+(pre-training e fine-tuning) e notebook \code{02\_Named\_Entity}. Le ultime slide (seconda e terza ondata, pp.~84--110) sono
+rinviate a dieci minuti prima del Lab~4 (2/12): per il docente sono ``aneddotiche'' e \textbf{non} saranno materia d'esame.
+\end{nota}
 
 % =====================================================================
 \section{Dalle parole ai token}
@@ -128,49 +128,193 @@ Ricostruito da quanto mostrato in aula; il notebook è sul portale. Osservazioni
         alla lingua sta intorno a 0,75. Nel Lab~4 si chiederà cosa succede usando un tokenizer addestrato su Wikipedia per tokenizzare
         codice;
   \item tokenizzando tutto il corpus compare un avviso: almeno una frase ha 564 token, più dei 512 di BERT (``non ti fermo, ti
-        avviso: BERT si romperà''). Si può guardare la distribuzione delle lunghezze (la maggior parte intorno ai 100 token) e quante frasi
-        escono dal contesto.
+        avviso: BERT si romperà''). Si può guardare la distribuzione delle lunghezze (la maggior parte sotto i 100 token, meno del 10\%
+        intorno ai 10, alcune oltre 512 e persino oltre 1\,000) e quante frasi escono dal contesto.
 \end{itemize}
+
+\subsection{Troncamento e allineamento parole--token (30/11)}
+La soluzione più semplice alle frasi troppo lunghe, quella richiesta anche nel Lab~4, è chiedere al tokenizer
+\code{truncation=True}: tutto oltre 512 token si perde. Nel grafico lunghezza originale contro lunghezza troncata i punti sulla
+diagonale non sono toccati; la frase più lunga (quasi 3\,000 token) ne conserva 512, ``un troncamento enorme''. Si può fare meglio
+spezzando la sequenza in blocchi (\en{chunking}), come nell'articolo del docente su cui si basa il lab (\rif{2026-11-30}{30/11}).
+
+Nel named entity recognition le label sono \textbf{per parola}, ma il modello lavora \textbf{per token}: se \emph{malware} diventa due
+token, serve sapere che entrambi vengono dalla stessa parola. Si passa al tokenizer la frase già divisa in parole
+(\code{is\_split\_into\_words=True}) e si leggono i \code{word\_ids}: per ogni token, l'indice della parola da cui viene
+(\code{None} per i token speciali).
+\begin{lstlisting}
+words = sentence.split()        # attenzione allo splitter: deve essere quello delle label
+enc = tokenizer(words, is_split_into_words=True, truncation=True)
+enc.word_ids()                  # [None, 0, 1, 2, 3, 3, ..., None]: i token 3 e 4 sono la parola 3
+\end{lstlisting}
+Con un tokenizer \emph{uncased} anche \emph{Ds} diventa \emph{ds}. Il docente avverte che lo splitter conta: uno che tiene conto
+degli a capo e uno che non lo fa danno dimensioni diverse tra parole e label.
+
 
 % =====================================================================
 \section{Pre-training e fine-tuning (prima ondata)}
-\dacompletare{Spiegato nella lezione del 30/11 (insieme ai notebook \code{02\_Named\_Entity} e \code{03\_NER\_frozen}). Per ora,
-scaletta dalle slide 10, pp.~46--83.}
+\label{sec:pretrain-finetune}
+
+\subsection{Il problema: un modello per ogni compito}
+Il Transformer originale si addestra end-to-end su coppie di frasi (WMT 2014: circa 4,5 milioni di coppie inglese--tedesco,
+36 milioni inglese--francese; slide 10, pp.~47--50): enorme sforzo di dati e di calcolo, ma il modello sa solo tradurre quella coppia
+di lingue. Per un'altra lingua o per un altro compito (phishing / non phishing) ``si butta il modello'' o almeno metà. Il machine
+learning tradizionale è \en{pattern recognition} (il docente cita il libro di Bishop, \emph{Pattern Recognition and Machine
+Learning}): impara a mappare pattern dei dati grezzi su label, e per farlo servono molti dati etichettati. Secondo il docente, a chi
+gli chiedeva l'innovazione più dirompente dell'ultimo decennio, Yann LeCun (Turing Award) non ha risposto ``il Transformer'' ma la
+\textbf{self-supervision} (\rif{2026-11-30}{30/11}).
+
+\subsection{La pipeline in due passi}
+\begin{definizione}[pre-training --- slide 10, p.~55]
+Addestrare una rete neurale su un dataset ampio, generico e \textbf{senza label}, perché impari pattern e rappresentazioni utili
+(embedding) da adattare poi a un dominio più stretto con meno dati. Non c'è un compito a valle (classificazione, regressione,
+traduzione): conta solo che lo spazio degli embedding conservi le proprietà dello spazio di partenza.
+\end{definizione}
+Come per Word2Vec (cap.~\ref{cap:word2vec}): prima si dà al modello una buona inizializzazione con tanti dati grezzi, poi si
+``attacca qualcosa sopra''. Il pre-training richiede \textbf{ancora più} dati dell'addestramento classico, ma non servono coppie
+input--output; in cambio, se la conoscenza pre-addestrata è buona, il fine-tuning si accontenta di pochi esempi: nel Lab~4 circa
+\textbf{360 frasi etichettate}.
+
+\paragraph{Una ``storia triste''.} Il primo esempio di self-supervision per i modelli linguistici viene dall'accademia:
+\textbf{ULMFiT} (gennaio 2018), una LSTM che predice la parola successiva, pre-addestrata su 103 milioni di parole. I risultati con e
+senza pre-training erano simili su quasi tutti i dataset: buona idea, risorse insufficienti. Pochi mesi dopo la stessa idea, con
+Transformer, più dati e più calcolo, ha funzionato (slide 10, pp.~55--61).
+
+\subsection{GPT e BERT}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} X X}
+\toprule
+ & \textbf{GPT} (OpenAI, giugno 2018) & \textbf{BERT} (Google, ottobre 2018)\\
+\midrule
+Nome & Generative Pre-trained Transformer & Bidirectional Encoder Representations from Transformers\\
+Architettura & \textbf{decoder-only}: niente encoder & \textbf{encoder-only}: produce rappresentazioni\\
+Pre-training & \textbf{causale}: predire il token successivo dato il pezzo di frase (``Don't'' $\to$ \emph{you}; ``Don't you''
+$\to$ \emph{love}) & \textbf{masked language modelling} (MLM): si maschera circa il 15\% dei token e il modello li ricostruisce
+(``Don't \code{[MASK]} love Transformers?'' $\to$ \emph{you})\\
+Funzionamento & autoregressivo, genera & embedding contestuali di tutti i token\\
+Oggi & base dei modelli generativi (GPT, Claude\ldots) & base della \textbf{classificazione}: per questo il Lab~4 usa BERT\\
+\bottomrule
+\end{tabularx}
+\end{center}
+In entrambi i casi \textbf{nessuna label}: la supervisione viene dal testo stesso (slide 10, pp.~62--66). Il \code{[MASK]} è uno dei
+token speciali del tokenizer di BERT: ha un embedding come gli altri, e dal modo in cui ``parla'' con i vicini il modello impara cosa
+manca. Funziona per la stessa intuizione di Word2Vec (``una parola si conosce dalla compagnia che frequenta''), ma con una differenza
+che il docente sottolinea: Word2Vec, una volta addestrato, dà rappresentazioni \textbf{fisse}; BERT le aggiorna nel contesto. Stesso
+compito, funzionamento diverso.
+
+Il vero salto è la scala: BERT è pre-addestrato su BooksCorpus (800 milioni di parole) e Wikipedia inglese (2\,500 milioni), contro i
+103 milioni di ULMFiT (pp.~67--71).
+
+\paragraph{Cosa sa fare un modello solo pre-addestrato.} In aula il docente usa un modello DistilBERT (un BERT ``piccolo'', 67 milioni
+di parametri) per completare frasi con \code{[MASK]}, da una lezione di Stanford scritta come notebook eseguibile:
 \begin{itemize}
-  \item \textbf{Il Transformer originale} si addestra end-to-end su coppie di frasi (WMT 2014: circa 4,5 milioni di coppie
-        inglese--tedesco, 36 milioni inglese--francese). Dove trovare un dataset etichettato così grande per ogni compito nuovo (altre
-        lingue, email di phishing\ldots)? (pp.~47--50)
-  \item \textbf{Pipeline in due passi} (pp.~51--54): prima pre-training su moltissimi dati senza label, poi fine-tuning su pochi dati
-        etichettati.
-  \item \textbf{Pre-training} (pp.~55--61): addestrare una rete su un dataset ampio, generico e \textbf{senza label}, perché impari
-        pattern e rappresentazioni utili da adattare poi a un dominio più stretto con meno dati. Primo esempio di self-supervision per i
-        modelli linguistici: \textbf{ULMFiT} (gennaio 2018), una LSTM che predice la parola successiva.
-  \item \textbf{GPT} (giugno 2018): Transformer \textbf{decoder-only}, pre-training \textbf{causale} (predire la parola successiva dato
-        un pezzo di frase). \textbf{BERT} (ottobre 2018): \textbf{encoder-only}, pre-training con \textbf{masked language modelling}
-        (MLM): si maschera circa il 15\% delle parole e il modello le deve indovinare. In entrambi i casi \textbf{nessuna label}
-        (pp.~62--66).
-  \item BERT è pre-addestrato su BooksCorpus (800 milioni di parole) e Wikipedia inglese (2\,500 milioni); ULMFiT ne usava 103 milioni
-        (pp.~67--71).
-  \item \textbf{Fine-tuning} (pp.~72--79): continuare l'addestramento di un modello pre-addestrato su un dataset più piccolo,
-        specifico ed \textbf{etichettato} (sentiment analysis, spam detection, named entity recognition). Per classificare una frase si
-        aggiunge una testa (feed-forward + attivazione) sul token \code{[CLS]}. Due strategie:
-        \begin{itemize}
-          \item rifinire \textbf{tutto} (BERT + testa): costoso, serve un learning rate piccolo (``un tocco gentile''), rischio di
-                ``cancellare'' la conoscenza pre-addestrata;
-          \item rifinire \textbf{solo la testa} o gli ultimi layer (modello congelato): più sicuro, ma i risultati possono essere
-                peggiori.
-        \end{itemize}
-        Altri compiti, come il NER, classificano ogni token (notebook \code{02\_Named\_Entity} e \code{03\_NER\_frozen}).
-  \item \textbf{Osservazioni} (pp.~80--83): il paradigma ha cambiato l'NLP e produce modelli specifici ``snelli'' per gli standard
-        attuali (110 milioni di parametri è ``piccolo''; BERT-base addestrato su 16 chip TPU v3 per 4 giorni, contro i 15 mila miliardi
-        di token e 24\,000 H100 di Llama~3) che sul proprio compito possono competere con modelli più grandi (CyberBench). Si può anche
-        cambiare il corpus di pre-training (CodeBERT, per codice e linguaggio naturale) o continuare il pre-training sul proprio dominio
-        (\en{domain adaptation}).
+  \item ``Paris is the capital of \code{[MASK]}'' $\to$ \emph{France}; tra le alternative c'è \emph{Algeria}, che non è un sinonimo
+        ma un legame semantico (la storia coloniale): il modello va oltre la sintassi;
+  \item ``She went to the store because she ran out of \code{[MASK]}'' $\to$ \emph{milk};
+  \item ``A \code{[MASK]} is a program that replicates itself and infects a computer'' $\to$ \emph{virus} (anche \emph{clone}, un
+        tentativo sensato);
+  \item ``The attacker gained \code{[MASK]} to the server'' $\to$ \emph{access}, di gran lunga il più probabile.
 \end{itemize}
+Predire la parola mascherata, da solo, serve a poco. Ma un modello encoder-only restituisce per ogni token un \textbf{embedding
+contestuale}: è lì che si attacca il fine-tuning.
+
+\subsection{Fine-tuning}
+\begin{definizione}[fine-tuning --- slide 10, p.~72]
+Prendere un modello pre-addestrato e continuarne l'addestramento su un dataset più piccolo, specifico ed \textbf{etichettato}, perché
+adatti la conoscenza generale a un compito (sentiment analysis, spam detection, named entity recognition).
+\end{definizione}
+Si aggiunge una \textbf{testa di classificazione} (di solito un solo layer, feed-forward + attivazione) sopra BERT. Due strategie
+(\rif{2026-11-30}{30/11}):
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.3cm} X X}
+\toprule
+ & \textbf{Fine-tuning completo} (end-to-end) & \textbf{Encoder congelato} (solo la testa)\\
+\midrule
+Cosa si aggiorna & testa + tutti i layer di BERT (circa 110 milioni di pesi) & solo la testa (o gli ultimi layer); la
+backpropagation si ferma alla testa\\
+Pro & più potente, in genere i risultati migliori: si sfruttano i ``muscoli'' del Transformer, già ben inizializzati & più
+sicuro: la conoscenza pre-addestrata resta intatta\\
+Contro & costoso; serve un \textbf{learning rate piccolo} (``un tocco gentile'') per non cancellare la conoscenza; le rappresentazioni
+smettono di essere generiche & risultati di solito peggiori\\
+Shortcut & più pesi = più ``muscoli per barare'': cattura meglio le scorciatoie (lupo contro cane, cap.~\ref{cap:embedding}), e
+peggio quanto più il modello è grande & la testa ha pochi pesi: meno capacità di imparare scorciatoie, più conservativo\\
+\bottomrule
+\end{tabularx}
+\end{center}
+La testa lavora su ``materiale già masticato'': nel congelato deve trasformarlo in qualcosa di utile con i soli pesi del
+percettrone in cima. Nel Lab~4 si provano entrambe (il notebook \code{03\_NER\_frozen} differisce da \code{02} per ``una riga di
+codice''). Lo shortcut learning è il tema del seminario del 1/12.
+
+\paragraph{Quale embedding classificare.} Dipende dal compito (slide 10, pp.~72--79):
+\begin{itemize}
+  \item \textbf{una frase} $\to$ una classe (sentiment analysis): si classifica un solo embedding, per convenzione quello di
+        \code{[CLS]}, il primo token. Andrebbe bene anche un altro token o la media degli embedding: l'importante è sceglierne uno, perché
+        la classificazione è uno-a-uno;
+  \item \textbf{coppie di frasi}: dicono la stessa cosa o no?
+  \item \textbf{un'etichetta per token}: il \textbf{named entity recognition} (NER), classificazione molti-a-molti. È il compito del
+        Lab~4.
+\end{itemize}
+
+\subsection{Notebook \code{02\_Named\_Entity}}
+Stesso dataset di \code{01}: circa 4\,000 frasi di testi cyber con un tag BIO per parola (11 classi). Il docente lo percorre in aula;
+è anche la base del Lab~4 (\rif{2026-11-30}{30/11}). I passi, ``le buone vecchie regole'':
+\begin{enumerate}
+  \item \textbf{Split} train / validation / test e conversione da pandas a \code{Dataset} / \code{DatasetDict} di Hugging Face, i cui
+        \code{.map} sono più efficienti (paralleli).
+  \item \textbf{Label encoding} manuale dei tag: dizionari \code{id2label} e \code{label2id} (O $\to$ 0, I-Indicator $\to$ 1\ldots),
+        ricavati dalla partizione di \textbf{training}, applicati con \code{map}.
+  \item \textbf{Tokenizzazione e allineamento}: una frase di 8 parole diventa 16 token, ma i tag restano 8. Una funzione
+        (\code{align\_labels\_with\_tokens}, ``da copiare con piccole modifiche nel lab'') espande le label usando i \code{word\_ids}:
+        ogni token riceve il tag della sua parola; i token speciali ricevono \textbf{-100}, il valore che la loss ignora. Esempio
+        del docente: label (A, B, C), \code{word\_ids} (None, 0, 0, 1, 2, 2, None) $\to$ ($-100$, A, A, B, C, C, $-100$). Si applica con
+        \code{map(..., batched=True)} e \code{truncation=True}, togliendo le colonne originali.
+  \item \textbf{Padding nel batch}: le frasi tokenizzate hanno lunghezze diverse, ma il Transformer vuole input di dimensione fissa.
+        Il \code{DataCollatorForTokenClassification} di Hugging Face, passato al \code{DataLoader}, porta ogni batch alla stessa
+        lunghezza: \code{input\_ids} completati con \textbf{0} (il token di padding), label con \textbf{-100}.
+  \item \textbf{DataLoader}: uno per partizione, \code{shuffle} solo sul training.
+  \item \textbf{Modello}: \code{AutoModelForTokenClassification.from\_pretrained} con lo \textbf{stesso nome} del tokenizer e i
+        dizionari \code{id2label}/\code{label2id}, che servono a dimensionare la testa. Stampando il modello si riconosce il
+        Transformer: layer di embedding (token $\to$ vettori non ancora contestuali), encoder di BERT con self-attention e
+        feed-forward, e in cima un \textbf{layer lineare} dalla dimensione nascosta di BERT alle 11 classi. Tutto è scaricato già
+        addestrato tranne questo layer, inizializzato a caso: è la prima volta che il modello risolve questo compito.
+  \item \textbf{Addestramento}: learning rate molto piccolo, numero di epoche, ottimizzatore e scheduler (da \code{transformers}); il
+        solito ciclo train / validation, tenendo il modello dell'epoca con la loss di validazione minima (dopo, overfitting). Nelle
+        metriche (accuracy, precision, recall, matrice di confusione) si scartano le posizioni con label $-100$.
+\end{enumerate}
+Il docente promette che addestrare un Transformer è ``un po' più semplice'' che addestrare una RNN; i dettagli del codice vanno
+guardati con calma e si riprendono nel lab.
+
+\begin{lstlisting}
+from transformers import AutoModelForTokenClassification, DataCollatorForTokenClassification
+
+collator = DataCollatorForTokenClassification(tokenizer)   # padding dinamico: ids 0, label -100
+train_dl = DataLoader(tok_ds["train"], shuffle=True, batch_size=16, collate_fn=collator)
+model = AutoModelForTokenClassification.from_pretrained(
+    MODEL_NAME, id2label=id2label, label2id=label2id)        # stesso MODEL_NAME del tokenizer
+\end{lstlisting}
+Ricostruito da quanto mostrato in aula (nomi e valori indicativi); il notebook è sul portale.
+
+\subsection{Osservazioni finali}
+Il paradigma pre-training + fine-tuning è la ``prima ondata'' della rivoluzione dei modelli linguistici (pp.~80--83). Produce modelli
+specifici ``snelli'' per gli standard attuali (110 milioni di parametri è ``piccolo''; BERT-base addestrato su 16 chip TPU v3 per 4
+giorni, contro i 15 mila miliardi di token e 24\,000 H100 di Llama~3) che sul proprio compito possono competere con modelli più grandi
+(CyberBench). L'ottimizzazione più importante è la \textbf{scala}.
+
+Conta anche \textbf{su cosa} si è fatto il pre-training: BERT ha visto Wikipedia inglese, non codice; su compiti legati al codice un
+modello pre-addestrato su codice (es.\ CodeBERT) dovrebbe andare meglio. Nel Lab~4 si confrontano due inizializzazioni con la stessa
+procedura di fine-tuning. Con un corpus non etichettato abbastanza grande si può anche continuare il pre-training (MLM) sul proprio
+dominio, la \textbf{domain adaptation}: nell'articolo del docente, MLM su comandi di shell Unix migliora i risultati; nel lab non si fa
+per mancanza di tempo.
 
 % =====================================================================
 \section{Few-shot e zero-shot (seconda ondata)}
-\dacompletare{Solo nozioni, secondo il docente. Scaletta dalle slide 10, pp.~84--110.}
+\begin{nota}[Non è materia d'esame]
+Il 30/11 il docente non ha svolto queste slide: le presenterà in dieci minuti prima del Lab~4 (2/12) come ``aneddoti'' su come si è
+arrivati da BERT agli assistenti come GPT o Claude, che non si addestrano né si rifiniscono. Ha detto esplicitamente che ``non sarà
+nemmeno parte dell'esame''. Scaletta dalle slide 10, pp.~84--110.
+\end{nota}
 \begin{itemize}
   \item Il fine-tuning richiede ancora label e un modello dedicato per ogni compito (traduttore, recensore, riassuntore): si può fare
         di meglio? (pp.~85--91)
@@ -191,7 +335,13 @@ scaletta dalle slide 10, pp.~46--83.}
   \item Il tokenizer è \textbf{addestrato} con un budget di token (BPE per GPT, WordPiece per BERT, Unigram per T5) e va sempre in
         coppia con il suo modello.
   \item Fa quattro cose: divide, mappa in \code{input\_ids}, tronca al contesto, aggiunge padding (con attention mask).
-  \item Prima ondata: pre-training self-supervised (causale per GPT, MLM per BERT) + fine-tuning su pochi dati etichettati (Lab~4).
-  \item Seconda ondata: modelli abbastanza grandi e istruiti risolvono compiti nuovi con pochi esempi nel prompt o con nessuno.
+  \item Prima ondata: pre-training self-supervised (causale per GPT decoder-only, MLM per BERT encoder-only) + fine-tuning su pochi
+        dati etichettati (Lab~4: circa 360 frasi).
+  \item Fine-tuning completo (più potente, learning rate piccolo, più esposto agli shortcut) o encoder congelato con sola testa (più
+        sicuro, di solito peggiore).
+  \item NER: un'etichetta per token; label allineate con i \code{word\_ids}, $-100$ su token speciali e padding, data collator per il
+        padding nel batch.
+  \item Seconda ondata (non d'esame): modelli abbastanza grandi e istruiti risolvono compiti nuovi con pochi esempi nel prompt o con
+        nessuno.
 \end{itemize}
 \end{sintesi}

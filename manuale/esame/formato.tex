@@ -95,11 +95,14 @@ introdotto durante il corso. Corso utile come base (non obbligatorio):
   \item NLP e clustering per il rilevamento di botnet (6 h)
 \end{enumerate}
 \end{multicols}
-\begin{nota}[Lab~4 e ultime settimane (\rif{2026-11-24}{24/11}, \rif{2026-11-25}{25/11})]
+\begin{nota}[Lab~4 e ultime settimane (\rif{2026-11-24}{24/11}, \rif{2026-11-25}{25/11}, \rif{2026-11-30}{30/11})]
 In aula il Prof.~Boffa ha descritto il \textbf{Lab~4} (mercoledì 2/12) in modo diverso dal programma: si parte da un Transformer
 \textbf{pre-addestrato} (BERT, encoder-only) e lo si adatta con il fine-tuning a un compito di \en{named entity recognition} su testi
 di cybersecurity, con la libreria \code{transformers} di Hugging Face e statistiche sui tokenizer (cap.~\ref{cap:pretrained}). Il testo
-del lab non è ancora uscito. Altri appuntamenti: martedì 1/12 seminario di Vera Rimmer (KU Leuven) sullo shortcut learning; un secondo
+del lab non è ancora uscito. Il 30/11 il docente ha aggiunto che il lab riproduce un suo articolo (dati di comandi di shell): si
+parte dal notebook \code{02\_Named\_Entity}, si prova l'encoder congelato (\code{03\_NER\_frozen}) e si confrontano tokenizer e modelli
+pre-addestrati su testo o su codice. Le ultime slide della deck 10 (seconda e terza ondata: few-shot, zero-shot) \textbf{non sono
+materia d'esame}. Altri appuntamenti: martedì 1/12 seminario di Vera Rimmer (KU Leuven) sullo shortcut learning; un secondo
 seminario di Idilio Drago (Università di Torino); una simulazione d'esame.
 \end{nota}
 
@@ -245,6 +248,7 @@ $24{,}2 \Rightarrow 24$.
 \rif{2026-11-23}{23/11} & NLP, bag of words, Word2Vec (skip-gram, negative sampling, limiti); DarkVec: darknet e idea & 7 (tutte), 8 (pp.\ 1--49)\\
 \rif{2026-11-24}{24/11} & DarkVec: frasi per servizio, risultati, i-DarkVec; seq2seq con LSTM, attention, panoramica del Transformer & 8 (pp.\ 46--90), 9 (pp.\ 1--45)\\
 \rif{2026-11-25}{25/11} & Transformer: self-attention, multi-head, decoder, cross-attention, training; positional embedding; tokenizer; notebook \code{01\_tokenizer} & 9 (tutte), 10 (pp.\ 1--45)\\
+\rif{2026-11-30}{30/11} & Fine di \code{01\_tokenizer} (troncamento, \code{word\_ids}); pre-training (ULMFiT, GPT, BERT, MLM); fine-tuning completo e congelato; notebook \code{02\_Named\_Entity} & 10 (pp.\ 46--83)\\
 \bottomrule
 \end{tabularx}
 \end{center}

@@ -645,6 +645,66 @@ Quale di queste operazioni \textbf{non} è svolta dal tokenizer?
 \end{opzioni}
 \end{domanda}
 
+\begin{domanda}[pre-training]\label{quiz:m64}
+Che cosa distingue il pre-training di BERT da quello di GPT?
+\begin{opzioni}
+  \item BERT è supervisionato, GPT no.
+  \item BERT (encoder-only) ricostruisce token mascherati (MLM); GPT (decoder-only) predice il token successivo (causale). Nessuno dei due usa label.
+  \item BERT predice il token successivo, GPT i token mascherati.
+  \item Entrambi si pre-addestrano sulla traduzione inglese--tedesco.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[pre-training]\label{quiz:m65}
+ULMFiT (gennaio 2018) proponeva già pre-training e fine-tuning, con risultati deludenti. Perché, secondo il docente?
+\begin{opzioni}
+  \item Perché usava label rumorose.
+  \item Perché l'idea era sbagliata: il pre-training non serve con le LSTM.
+  \item Perché aveva poche risorse: una LSTM e un corpus di pre-training piccolo (103 milioni di parole). GPT e BERT hanno vinto con la scala.
+  \item Perché non usava un tokenizer.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[fine-tuning]\label{quiz:m66}
+Nel fine-tuning \textbf{completo} di BERT si usa un learning rate molto piccolo. Perché?
+\begin{opzioni}
+  \item Per far convergere la testa in una sola epoca.
+  \item Per dare un ``tocco gentile'': aggiornare tutti i pesi senza cancellare la conoscenza del pre-training.
+  \item Perché con un learning rate grande il tokenizer cambia vocabolario.
+  \item Perché i pesi di BERT sono congelati.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[fine-tuning]\label{quiz:m67}
+Rispetto al fine-tuning completo, congelare l'encoder e addestrare solo la testa:
+\begin{opzioni}
+  \item dà sempre risultati migliori;
+  \item richiede più dati etichettati;
+  \item dà di solito risultati un po' peggiori, ma è più sicuro: la conoscenza pre-addestrata resta intatta e il modello ha meno capacità di imparare shortcut;
+  \item non permette di fare NER.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[NER]\label{quiz:m68}
+Nel notebook di NER una parola etichettata viene divisa in due token. Come si assegnano le label?
+\begin{opzioni}
+  \item Si scarta il secondo token.
+  \item Si usano i \code{word\_ids} del tokenizer: entrambi i token ricevono la label della parola; i token speciali ricevono $-100$, ignorato dalla loss.
+  \item Si assegna al secondo token la classe O.
+  \item Si ri-addestra il tokenizer perché non divida più la parola.
+\end{opzioni}
+\end{domanda}
+
+\begin{domanda}[NER]\label{quiz:m69}
+A cosa serve il \code{DataCollatorForTokenClassification}?
+\begin{opzioni}
+  \item A dividere il dataset in train, validation e test.
+  \item A portare ogni batch alla stessa lunghezza: \code{input\_ids} completati con il token di padding, label con $-100$.
+  \item A calcolare precision e recall.
+  \item A congelare l'encoder.
+\end{opzioni}
+\end{domanda}
+
 \section{Vero o falso}
 Come all'esame: risposta giusta = punto, risposta sbagliata = piccola penalità. Se non sei sicuro,
 valuta se rischiare. Per ogni affermazione indica V o F.
@@ -739,6 +799,18 @@ Gruppo I -- Transformer e tokenizer.
   \item Il tokenizer di BERT si può usare senza problemi con un modello GPT. \hfill V\quad F
   \item Le teste della multi-head attention partono da inizializzazioni diverse e possono concentrarsi su aspetti diversi dell'input. \hfill V\quad F
   \item L'attention mask prodotta dal tokenizer serve a ignorare i token di padding. \hfill V\quad F
+\end{enumerate}
+\end{domanda}
+
+\begin{domanda}[vero/falso -- pre-training e fine-tuning]\label{quiz:vfJ}
+Gruppo J -- Pre-training e fine-tuning.
+\begin{enumerate}[label=J\arabic*.,nosep,leftmargin=2.6em]
+  \item Il pre-training con masked language modelling richiede frasi etichettate a mano. \hfill V\quad F
+  \item Dopo il pre-training BERT dà embedding contestuali, mentre Word2Vec in inferenza dà vettori fissi. \hfill V\quad F
+  \item Nel fine-tuning per NER il layer lineare finale è scaricato già addestrato insieme a BERT. \hfill V\quad F
+  \item Per classificare una frase con BERT si usa di solito l'embedding del token \code{[CLS]}. \hfill V\quad F
+  \item Si può caricare il tokenizer di un modello e i pesi di un altro, purché abbiano lo stesso numero di layer. \hfill V\quad F
+  \item Un modello pre-addestrato su codice dovrebbe essere un punto di partenza migliore di BERT per compiti sui comandi di shell. \hfill V\quad F
 \end{enumerate}
 \end{domanda}
 
@@ -998,6 +1070,30 @@ Gruppo I -- Transformer e tokenizer.
 \textbf{(d)}. Gli embedding li calcola il modello; il tokenizer produce solo \code{input\_ids} e \code{attention\_mask}. (rif.\ \rif{2026-11-25}{25/11})
 \end{soluzione}
 
+\begin{soluzione}[Domanda~\ref{quiz:m64}]
+\textbf{(b)}. Causale = ``Don't'' $\to$ \emph{you}; MLM = ``Don't \code{[MASK]} love'' $\to$ \emph{you}. La supervisione viene dal testo. (rif.\ \rif{2026-11-30}{30/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m65}]
+\textbf{(c)}. ``Buona idea, risorse insufficienti'': BERT usa BooksCorpus (800M parole) e Wikipedia (2\,500M). (rif.\ \rif{2026-11-30}{30/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m66}]
+\textbf{(b)}. La (d) è il caso dell'encoder congelato, non del fine-tuning completo. (rif.\ \rif{2026-11-30}{30/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m67}]
+\textbf{(c)}. Più pesi = più ``muscoli per barare''. È uno degli esperimenti del Lab~4 (notebook \code{03\_NER\_frozen}). (rif.\ \rif{2026-11-30}{30/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m68}]
+\textbf{(b)}. È la funzione \code{align\_labels\_with\_tokens} del notebook \code{02\_Named\_Entity}. (rif.\ \rif{2026-11-30}{30/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:m69}]
+\textbf{(b)}. Il Transformer vuole input di dimensione fissa; il collator lo fa batch per batch. (rif.\ \rif{2026-11-30}{30/11})
+\end{soluzione}
+
 \begin{soluzione}[Domanda~\ref{quiz:vfA} (gruppo A)]
 \textbf{A1 F, A2 V, A3 F, A4 V}.\\
 A1: l'epoch è il passaggio di tutto il dataset; con i mini-batch ci sono molti aggiornamenti per epoch. A3: loss 0 è sospetta (overfitting). (rif.\ \rif{2026-09-30}{30/09})
@@ -1041,4 +1137,9 @@ H1: è self-supervised, la supervisione viene dal contesto delle parole. H3: è 
 \begin{soluzione}[Domanda~\ref{quiz:vfI} (gruppo I)]
 \textbf{I1 F, I2 V, I3 F, I4 F, I5 V, I6 V}.\\
 I1: l'encoder elabora tutte le parole insieme. I3: il decoder resta autoregressivo. I4: tokenizer e modello vanno in coppia, gli \code{input\_ids} puntano alle righe del \code{nn.Embedding} del modello. (rif.\ \rif{2026-11-25}{25/11})
+\end{soluzione}
+
+\begin{soluzione}[Domanda~\ref{quiz:vfJ} (gruppo J)]
+\textbf{J1 F, J2 V, J3 F, J4 V, J5 F, J6 V}.\\
+J1: è self-supervised. J3: la testa è l'unica parte inizializzata a caso. J5: tokenizer e modello vanno in coppia (stesso nome). J6: conta il corpus di pre-training (CodeBERT, domain adaptation). (rif.\ \rif{2026-11-30}{30/11})
 \end{soluzione}

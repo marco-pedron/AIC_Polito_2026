@@ -23,9 +23,12 @@ Il corso e lo scritto sono in inglese: ecco i termini chiave con una definizione
 \item[Bottleneck] spazio a bassa dimensione in cui l'encoder comprime l'input. Cap.~\ref{cap:ai-cyber}.
 \item[BPE (Byte-Pair Encoding)] tokenizer bottom-up (GPT): parte dai caratteri e unisce le coppie più frequenti fino al budget di vocabolario. Cap.~\ref{cap:pretrained}.
 \item[BPTT] Backpropagation Through Time: backprop lungo i passi temporali di una RNN. Cap.~\ref{cap:rnn}.
+\item[Causal language modelling] pre-training di GPT: predire il token successivo dato l'inizio della frase. Cap.~\ref{cap:pretrained}.
 \item[CBOW] Continuous Bag of Words: variante di Word2Vec che predice la parola centrale dal contesto. Cap.~\ref{cap:word2vec}.
 \item[Class imbalance] sbilanciamento tra le classi. Cap.~\ref{cap:ffnn}.
 \item[Class weights] pesi per classe nella loss. Cap.~\ref{cap:ffnn}.
+\item[Classification head] testa di classificazione: piccolo layer (lineare/MLP) aggiunto sopra un modello pre-addestrato per il fine-tuning; l'unica parte inizializzata a caso. Cap.~\ref{cap:pretrained}.
+\item[CodeBERT] variante di BERT pre-addestrata su codice e linguaggio naturale. Cap.~\ref{cap:pretrained}.
 \item[Contamination] frazione attesa di anomalie; fissa la soglia di molti metodi (\code{nu}, \code{contamination}). Cap.~\ref{cap:anomaly}.
 \item[Context size] numero massimo di token che un Transformer elabora (512 per BERT); limitato dal costo $O(N^2)$ e dalle posizioni. Cap.~\ref{cap:transformer}.
 \item[Contextual embedding] embedding che dipende dalla frase in cui compare il token (Transformer), al contrario di Word2Vec. Cap.~\ref{cap:transformer}.
@@ -36,10 +39,13 @@ Il corso e lo scritto sono in inglese: ecco i termini chiave con una definizione
 \item[Cross-validation (k-fold)] $k$ addestramenti ruotando il fold di validazione. Cap.~\ref{cap:ffnn}.
 \item[Darknet / network telescope] blocco di IP senza servizi che riceve solo traffico non richiesto (scansioni, backscattering, errori). Cap.~\ref{cap:darkvec}.
 \item[DarkVec] Word2Vec sul traffico di una darknet: IP sorgente = parola, sequenza di IP per servizio = frase; embedding degli scanner. Cap.~\ref{cap:darkvec}.
+\item[Data collator] funzione che compone i batch; \code{DataCollatorForTokenClassification} fa padding di \code{input\_ids} (0) e label ($-100$). Cap.~\ref{cap:pretrained}.
 \item[Data leakage] informazioni di validation/test che entrano nel training. Cap.~\ref{cap:ffnn}.
 \item[DataLoader] oggetto PyTorch che crea i mini-batch. Cap.~\ref{cap:ffnn}.
 \item[DBSCAN] clustering a densità ($\varepsilon$, MinPts): core, border e noise point; il rumore è l'anomalia. Cap.~\ref{cap:anomaly}.
+\item[DistilBERT] versione ``distillata'' e più piccola di BERT (circa 67M parametri). Cap.~\ref{cap:pretrained}.
 \item[Distributional hypothesis] ipotesi distribuzionale: il significato di una parola dipende dalle parole vicine. Cap.~\ref{cap:word2vec}.
+\item[Domain adaptation] continuare il pre-training (es.\ MLM) su testo non etichettato del proprio dominio prima del fine-tuning. Cap.~\ref{cap:pretrained}.
 \item[Downstream task] compito finale che usa la rappresentazione appresa. Cap.~\ref{cap:ai-cyber}.
 \item[Drift] cambiamento della distribuzione dei dati nel tempo. Cap.~\ref{cap:ai-cyber}.
 \item[Dropout] spegnimento casuale di neuroni in training. Cap.~\ref{cap:regolarizzazione}.
@@ -51,7 +57,9 @@ Il corso e lo scritto sono in inglese: ecco i termini chiave con una definizione
 \item[Exploding gradient] gradienti che crescono senza controllo; rimedio: clipping. Cap.~\ref{cap:rnn}.
 \item[Feature engineering / extraction] costruzione manuale / estrazione automatica delle feature. Cap.~\ref{cap:ai-cyber}.
 \item[Federated learning] modello globale da modelli addestrati localmente. Cap.~\ref{cap:ai-cyber}.
+\item[Few-shot / zero-shot] risolvere un compito nuovo con pochi esempi nel prompt, o con nessuno, senza fine-tuning (seconda ondata; non d'esame). Cap.~\ref{cap:pretrained}.
 \item[Fine-tuning] ri-addestramento (parziale) di un modello pre-addestrato su pochi dati etichettati. Cap.~\ref{cap:ai-cyber}, \ref{cap:pretrained}.
+\item[Frozen encoder] fine-tuning in cui i pesi del modello pre-addestrato restano fissi e si addestra solo la testa. Cap.~\ref{cap:pretrained}.
 \item[Gate (LSTM)] ``rubinetto'' sigmoid che regola il flusso d'informazione. Cap.~\ref{cap:rnn}.
 \item[GPT] Generative Pre-trained Transformer: decoder-only, pre-addestrato a predire la parola successiva (causale). Cap.~\ref{cap:pretrained}.
 \item[Gradient descent] aggiornamento dei pesi nella direzione opposta al gradiente. Cap.~\ref{cap:addestramento}.
@@ -95,6 +103,7 @@ Il corso e lo scritto sono in inglese: ecco i termini chiave con una definizione
 \item[Reconstruction error] distanza tra input e ricostruzione dell'autoencoder; score di anomalia. Cap.~\ref{cap:anomaly}.
 \item[Regularization (L1, L2)] penalità sui pesi per ridurre l'overfitting. Cap.~\ref{cap:regolarizzazione}.
 \item[Self-attention] attention molti contro molti tra i token della stessa sequenza: $\mathrm{softmax}(QK^\top/\sqrt{d_k})V$. Cap.~\ref{cap:transformer}.
+\item[Self-supervised learning] apprendimento in cui la supervisione viene dai dati stessi (parola successiva, parola mascherata), senza label. Cap.~\ref{cap:embedding}, \ref{cap:pretrained}.
 \item[Seq2seq] problema many-to-many con lunghezze diverse di input e output (es.\ traduzione). Cap.~\ref{cap:transformer}.
 \item[Shortcut] scorciatoia: il modello usa una feature spuria (sfondo, porta 80). Cap.~\ref{cap:embedding}.
 \item[Silhouette] $s(i) = (b-a)/\max(a,b) \in [-1,1]$: quanto un punto sta bene nel suo cluster. Cap.~\ref{cap:anomaly}.
@@ -109,8 +118,10 @@ Il corso e lo scritto sono in inglese: ecco i termini chiave con una definizione
 \item[Transformer] architettura seq2seq senza RNN basata su self- e cross-attention (Vaswani et al., 2017). Cap.~\ref{cap:transformer}.
 \item[t-SNE] proiezione non lineare per visualizzare: preserva i vicini, non le distanze; parametro perplexity. Cap.~\ref{cap:anomaly}.
 \item[Tensor] matrice multidimensionale di numeri dello stesso tipo. Cap.~\ref{cap:ffnn}.
+\item[ULMFiT] Universal Language Model Fine-tuning (2018): primo pre-training + fine-tuning per l'NLP, con una LSTM. Cap.~\ref{cap:pretrained}.
 \item[Vanishing gradient] gradienti che svaniscono nei primi layer o passi. Cap.~\ref{cap:addestramento}, \ref{cap:rnn}.
 \item[Weight decay] regolarizzazione L2 nell'ottimizzatore. Cap.~\ref{cap:regolarizzazione}.
+\item[Word IDs] per ogni token, l'indice della parola da cui viene (\code{word\_ids()}); servono ad allineare le label nel NER. Cap.~\ref{cap:pretrained}.
 \item[Word2Vec] algoritmo self-supervised (2013) che impara embedding di parole dal loro contesto (CBOW, skip-gram). Cap.~\ref{cap:word2vec}.
 \item[Zero-day] vulnerabilità sconosciuta e senza patch. Cap.~\ref{cap:ai-cyber}.
 \end{description}
@@ -130,6 +141,7 @@ Il corso e lo scritto sono in inglese: ecco i termini chiave con una definizione
 \item[BPE] byte-pair encoding
 \item[BPTT] backpropagation through time
 \item[CBOW] continuous bag of words
+\item[CLM] causal language modelling
 \item[CNN] convolutional neural network
 \item[CTI] cyber threat intelligence
 \item[DBSCAN] density-based spatial clustering of applications with noise
@@ -156,6 +168,7 @@ Il corso e lo scritto sono in inglese: ecco i termini chiave con una definizione
 \item[SSE] sum of squared errors
 \item[t-SNE] t-distributed stochastic neighbor embedding
 \item[TF-IDF] term frequency -- inverse document frequency
+\item[ULMFiT] universal language model fine-tuning
 \item[UNK / PAD] token per valori sconosciuti / di riempimento
 \item[W2V] Word2Vec
 \end{description}

@@ -72,7 +72,7 @@ AIC_Polito_2026/
 
 ## Copertura attuale
 
-16 lezioni registrate, dal 21/09 al 25/11/2026, tutte nel diario (l'11/11 è la presentazione del Lab 3).
+17 lezioni registrate, dal 21/09 al 30/11/2026, tutte nel diario (l'11/11 è la presentazione del Lab 3).
 
 | Data | Argomento |
 |---|---|
@@ -86,9 +86,10 @@ AIC_Polito_2026/
 | 23/11 | Verso l'NLP: bag of words, Word2Vec (skip-gram, negative sampling, limiti); DarkVec: darknet e idea |
 | 24/11 | DarkVec in pratica (frasi per servizio, risultati, i-DarkVec); dal seq2seq con LSTM al Transformer |
 | 25/11 | Transformer: self-attention, multi-head, decoder e cross-attention, training; positional embedding e tokenizer |
+| 30/11 | Modelli pre-addestrati: pre-training (GPT, BERT, MLM), fine-tuning completo e con encoder congelato, notebook di named entity recognition |
 
-Pre-training e fine-tuning (lezione del 30/11) sono per ora una scaletta dalle slide; il Lab 4 (BERT e fine-tuning
-per named entity recognition) entrerà quando esce il testo.
+Few-shot e zero-shot (ultime slide della deck 10) sono una scaletta dalle slide: il docente li presenta prima del Lab 4
+e non sono materia d'esame. Il Lab 4 (BERT e fine-tuning per named entity recognition) entrerà quando esce il testo.
 
 ## Come compilare
 

@@ -40,6 +40,8 @@ Rispondi in 10--15 righe, con esempi di cybersecurity dove possibile.
   \item\label{es:a22} Distingui attention (con le RNN), self-attention e cross-attention. Che ruolo ha la cross-attention nel decoder, e perché il decoder resta autoregressivo?
   \item\label{es:a23} Confronta gli embedding di Word2Vec con quelli prodotti dall'encoder di un Transformer. Cosa si può fare con gli embedding finali dell'encoder?
   \item\label{es:a24} Che cos'è un tokenizer? Perché i modelli linguistici lavorano su token subword, cosa produce il tokenizer e perché tokenizer e modello vanno usati in coppia?
+  \item\label{es:a25} Che cos'è il pre-training e perché ha cambiato l'NLP? Confronta il pre-training di GPT e di BERT e spiega perché per la classificazione si usano modelli tipo BERT.
+  \item\label{es:a26} Descrivi due modi di fare fine-tuning di BERT (completo ed encoder congelato): cosa si aggiorna, pro e contro, e che legame hanno con lo shortcut learning.
 \end{enumerate}
 
 \section{Esercizi su pipeline, calcoli e codice}
@@ -235,6 +237,17 @@ inclusi), con padding e troncamento.
   \item Calcola il rapporto parole/token (senza speciali) della prima frase. Cosa ti aspetti usando un tokenizer addestrato su Wikipedia
         per tokenizzare codice sorgente?
   \item Un collega passa questi \code{input\_ids} a un modello con un altro tokenizer. Cosa succede?
+\end{enumerate}
+
+\subsection*{Esercizio 19 --- Label per token nel NER}\label{es:e19}
+La frase ``Emotet drops payload.dll'' ha i tag (B-Malware, O, B-Indicator). Il tokenizer produce
+\code{[CLS]} emo \#\#tet drops pay \#\#load . dl \#\#l \code{[SEP]}.
+\begin{enumerate}[label=(\alph*)]
+  \item Scrivi i \code{word\_ids} (la frase è passata già divisa sugli spazi) e le label per token, usando $-100$ dove non si
+        predice.
+  \item Il batch contiene anche una frase di 4 token. Cosa aggiunge il data collator a ciascuna delle due?
+  \item Quante uscite ha il layer lineare finale se il dataset ha 11 tag? Quali pesi sono inizializzati a caso? Cosa cambia con
+        l'encoder congelato?
 \end{enumerate}
 
 % =====================================================================
@@ -448,6 +461,22 @@ semantica; i subword compongono parole rare o nuove da pezzi noti. Produce \code
 \code{nn.Embedding} del modello: con un altro tokenizer gli ID non corrispondono. (rif.\ \rif{2026-11-25}{25/11}; cap.~\ref{cap:pretrained})
 \end{soluzione}
 
+\begin{soluzione}[A25 -- Pre-training]
+Addestrare una rete su un corpus enorme, generico e \textbf{senza label} perché impari rappresentazioni riusabili; poi la si adatta
+con il fine-tuning a un compito con pochi dati etichettati. Prima, ogni compito chiedeva un modello addestrato da zero su molti dati
+etichettati (il Transformer originale sapeva solo tradurre una coppia di lingue). GPT: decoder-only, pre-training causale (token
+successivo), genera. BERT: encoder-only, masked language modelling (circa 15\% dei token mascherati), produce embedding
+contestuali di tutti i token, su cui si attacca una testa di classificazione. ULMFiT aveva l'idea, ma la scala (dati e calcolo) ha
+fatto la differenza. (rif.\ \rif{2026-11-30}{30/11}; cap.~\ref{cap:pretrained})
+\end{soluzione}
+
+\begin{soluzione}[A26 -- Fine-tuning]
+Completo: testa + tutti i pesi di BERT, learning rate piccolo; di solito il migliore, ma costoso, rischia di cancellare la
+conoscenza e, con tanti parametri, impara più facilmente scorciatoie spurie (lupo contro cane). Encoder congelato: si aggiorna solo
+la testa sugli embedding già ``masticati''; prestazioni un po' minori, ma più sicuro e meno esposto agli shortcut. Per una frase si
+classifica \code{[CLS]}; per il NER ogni token. (rif.\ \rif{2026-11-30}{30/11}; cap.~\ref{cap:pretrained})
+\end{soluzione}
+
 \subsection*{Esercizi}
 
 \begin{soluzione}[Esercizio 1 -- Contare i parametri]
@@ -653,5 +682,16 @@ il rapporto scende sotto il valore tipico di circa 0,75 e il contesto si riempie
 (d) Gli ID puntano a righe diverse dell'\code{nn.Embedding} dell'altro modello: il testo viene ``letto'' come token sbagliati. Tokenizer
 e modello vanno in coppia.
 (rif.\ \rif{2026-11-25}{25/11}; cap.~\ref{cap:pretrained})
+\end{soluzione}
+
+\begin{soluzione}[Esercizio 19 -- Label per token nel NER]
+(a) \code{word\_ids} = (None, 0, 0, 1, 2, 2, 2, 2, 2, None): \emph{payload.dll} è una sola parola (divisa sugli spazi) e diventa
+cinque token. Label = ($-100$, B-Malware, B-Malware, O, B-Indicator $\times$5, $-100$), come nella funzione del notebook che ripete il
+tag della parola su ogni suo token (altre varianti mettono $-100$ o la I- sui token successivi al primo).
+(b) Si porta tutto alla lunghezza della frase più lunga del batch (10): la frase corta riceve 6 posizioni di padding con
+\code{input\_ids} = 0 e label $-100$ (e attention mask 0); la lunga resta com'è.
+(c) 11 uscite (dimensione nascosta di BERT, 768, $\to$ 11). A caso solo il layer finale; il resto è scaricato pre-addestrato. Con
+l'encoder congelato si aggiorna solo quel layer: meno potente, ma più sicuro.
+(rif.\ \rif{2026-11-30}{30/11}; cap.~\ref{cap:pretrained})
 \end{soluzione}
 

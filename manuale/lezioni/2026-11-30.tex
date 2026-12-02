@@ -1,0 +1,151 @@
+% =====================================================================
+\lezione{30/11/2026}{Modelli pre-addestrati: pre-training, fine-tuning e NER}
+  {Prof.~Matteo Boffa}
+  {fine del notebook \code{01\_tokenizer} (troncamento, \code{word\_ids}); il problema dei modelli per un solo
+   compito; self-supervision; ULMFiT, GPT e BERT; causal learning e masked language modelling; esempi di
+   \code{[MASK]}; fine-tuning completo e con encoder congelato; shortcut; notebook \code{02\_Named\_Entity};
+   CodeBERT e domain adaptation (slide~10, pp.~46--83)}
+\label{lez:2026-11-30}
+% =====================================================================
+
+\begin{nota}[Fonte]
+Trascrizione automatica della registrazione (13:10--14:24), revisionata, confrontata con le slide
+\emph{10\_Pretrained\_Models} (pp.~46--83). I notebook \code{01\_tokenizer} e \code{02\_Named\_Entity} sono sul portale
+(materiale ``5 NLP'') e non sono tra le fonti locali: la parte sul codice segue quanto mostrato in aula. La trascrizione ha
+alcune parole storpiate (``Signer dataset'', ``678'' per la dimensione nascosta di BERT): vedi i punti da verificare.
+\end{nota}
+
+\section{Sintesi}
+Ultima lezione di teoria del Prof.~Boffa. Finito il notebook sul tokenizer (troncamento e allineamento tra parole e
+token), il docente spiega perché il Transformer addestrato su un solo compito ``spreca risorse'' e come lo supera il
+paradigma \textbf{pre-training + fine-tuning}: prima si impara la lingua da tanto testo senza label (causale per GPT,
+\textbf{masked language modelling} per BERT), poi si adatta il modello a un compito con pochi esempi etichettati, aggiornando
+tutto con un learning rate piccolo oppure solo una testa sopra l'encoder congelato. Il notebook \code{02\_Named\_Entity}
+mostra l'intera pipeline del Lab~4. Le ultime slide (seconda e terza ondata) slittano al 2/12 e non sono d'esame. Teoria
+nel cap.~\ref{cap:pretrained}.
+
+\section{Avvisi pratici}
+\begin{itemize}
+  \item Martedì 1/12, 16:00--17:30: \textbf{seminario} di Vera Rimmer sullo \textbf{shortcut learning} (il ``lato
+        cattivo'' dell'AI applicata alla sicurezza). Lei sarà da remoto; il docente chiede di essere in tanti in aula e di
+        fare domande, anche da casa.
+  \item Mercoledì 2/12: dieci minuti per chiudere le slide 10 (circa otto slide ``aneddotiche'' sulla seconda e terza
+        ondata, \textbf{non} d'esame), poi \textbf{Lab~4}.
+  \item Lab~4: si riproduce un articolo del docente. Si usa il notebook \code{02} come base (la funzione di allineamento
+        delle label ``si può copiare con piccole modifiche''); si prova anche l'encoder congelato del notebook \code{03}
+        (``una riga di codice''); si confrontano tokenizer (quale è più efficiente, cioè più vicino a un token per parola) e
+        modelli pre-addestrati su testo o su codice; i dati riguardano comandi di shell. Errore tipico: caricare un nuovo
+        modello senza ricaricare il suo tokenizer.
+\end{itemize}
+
+\begin{esame}[cosa conta]
+\begin{itemize}
+  \item Le slide sulla seconda e terza ondata (few-shot, zero-shot, modelli istruiti) ``non saranno nemmeno parte
+        dell'esame'': servono solo a capire come si è arrivati a GPT.
+  \item Sul codice non si pretendono i dettagli: ``è normale non averli colti tutti'', si riprendono nel lab.
+\end{itemize}
+\end{esame}
+
+\section{Contenuti}
+
+\subsection{Ripasso: positional encoding e token}
+Il positional encoding distingue una parola in posizione 1 da una in posizione 6, ma rende il Transformer uno strumento
+a dimensione fissa: per BERT 512 \textbf{token}, non parole. I token sono subword: i caratteri costerebbero troppa memoria
+e non portano semantica. Ogni modello ha il suo tokenizer, addestrato sul suo corpus come in teoria dei segnali: si tiene
+il segnale più importante (le combinazioni più frequenti o più informative) fino a riempire il budget, circa 30\,000 token
+per BERT. Lo pseudocodice del BPE non viene svolto: ``non è importante''.
+
+\subsection{Fine del notebook \code{01\_tokenizer}}
+Il tokenizer fa da solo la mappatura token $\to$ ID (il dizionario costruito a mano nel Lab~2), il troncamento e il
+padding. Ogni frase tokenizzata inizia con 101, cioè \code{[CLS]}. La \textbf{attention mask} dice a quali token ogni
+token deve prestare attenzione: tutti a 1 se non c'è padding, 0 sul padding (``con il padding non voglio parlare'').
+Con \code{convert\_ids\_to\_tokens} si vede come la frase è stata spezzata (\emph{malware} in due pezzi). Un buon
+tokenizer ha circa 0,75 parole per token.
+
+Tokenizzando tutto il corpus compare l'avviso di una frase da 564 token contro i 512 di BERT; la distribuzione mostra
+frasi per lo più sotto i 100 token, ma alcune oltre 512 e persino oltre 1\,000. La soluzione semplice, richiesta nel lab,
+è \code{truncation=True}: la frase più lunga, quasi 3\,000 token, ne tiene 512. Nell'articolo del docente le sequenze
+lunghe si spezzano in blocchi (chunking).
+
+Per il NER le label sono per parola: con \code{is\_split\_into\_words=True} il tokenizer restituisce i \code{word\_ids},
+l'indice della parola di ogni token. Così i due token di \emph{malware} ereditano il suo tag. Con un modello
+\emph{uncased} \emph{Ds} diventa \emph{ds}.
+
+Dal libro \emph{Hands-On Large Language Models} (lo stesso autore di \emph{The Illustrated Transformer}): i tokenizer sono
+migliorati nel tempo; quelli di BERT hanno ancora OOV e gestiscono male il codice, GPT-4 gestisce meglio spazi e simboli.
+Nel lab si chiederà quale tokenizer è più efficiente.
+
+\subsection{Perché il pre-training}
+Il Transformer originale è stato addestrato su 4,5 e 36 milioni di coppie di frasi per tradurre tra due lingue: con
+un'altra lingua o un compito di classificazione (phishing o no) il modello ``si butta''. Il machine learning classico è
+\emph{pattern recognition} (Bishop) e chiede molti dati etichettati. Secondo il docente, LeCun indica come innovazione più
+dirompente del decennio non il Transformer ma la \textbf{self-supervision}: come con Word2Vec, si pre-addestra il modello
+su dati grezzi per dargli una buona inizializzazione, poi lo si rifinisce. Il pre-training chiede ancora più dati, ma senza
+label; il fine-tuning ne chiede pochi (360 frasi nel Lab~4).
+
+La ``storia triste'': ULMFiT (gennaio 2018, accademia) aveva l'idea giusta ma pochi dati (103 milioni di parole) e una LSTM,
+con risultati quasi uguali con e senza pre-training. GPT (giugno 2018, OpenAI) e BERT (ottobre 2018, Google) hanno avuto
+dati e risorse.
+
+\subsection{GPT e BERT}
+GPT è \textbf{decoder-only} e si pre-addestra in modo \textbf{causale}: predire il token successivo (``recita la prima
+legge della robotica'' e il modello continua parola per parola). BERT, il ``pupazzo'', è \textbf{encoder-only} e si
+pre-addestra con il \textbf{masked language modelling}: si nascondono token a caso (con il token speciale \code{[MASK]},
+che ha il suo embedding) e il modello li ricostruisce. È lo stesso compito di Word2Vec, ma BERT produce rappresentazioni
+\textbf{contestuali}, Word2Vec fisse. Oggi i modelli generativi (GPT, Claude) sono decoder-only; per la classificazione si
+usano modelli encoder-only tipo BERT, ed è per questo che il Lab~4 usa BERT. Dati: BooksCorpus (800 milioni di parole) e
+Wikipedia inglese, contro i 103 milioni di ULMFiT: ``ciò che ha fatto funzionare il modello è la scala''.
+
+Dimostrazione da un notebook di una lezione di Stanford (lezioni scritte come codice eseguibile): DistilBERT (67 milioni
+di parametri) completa ``Paris is the capital of \code{[MASK]}'' con \emph{France}, ma propone anche \emph{Algeria}, un
+legame semantico e non un sinonimo; ``ran out of \code{[MASK]}'' $\to$ \emph{milk}; ``A \code{[MASK]} is a program that
+replicates itself'' $\to$ \emph{virus}; ``The attacker gained \code{[MASK]} to the server'' $\to$ \emph{access}.
+
+\subsection{Fine-tuning}
+Da solo l'MLM serve a poco: ciò che conta sono gli embedding contestuali in uscita dall'encoder. Si aggiunge una
+\textbf{testa di classificazione} (un layer, come i percettroni dei lab) e:
+\begin{itemize}
+  \item si aggiorna \textbf{tutto} (circa 110--120 milioni di pesi): il modo più potente, ma con un learning rate piccolo per
+        non distruggere la conoscenza; le rappresentazioni smettono di essere generiche e, con tanti ``muscoli'', il modello
+        impara più facilmente gli \textbf{shortcut} (lupo contro cane): ``più grande il modello, peggio è'';
+  \item oppure si \textbf{congela} l'encoder e si addestra solo la testa, che riceve ``materiale già masticato'': meno
+        prestazioni (si vedrà nel lab), ma più sicuro.
+\end{itemize}
+Per una frase si classifica un solo embedding, di solito quello di \code{[CLS]} (anche un altro token o la media
+andrebbero bene); si possono classificare coppie di frasi; nel \textbf{named entity recognition} si classifica ogni token
+(molti-a-molti).
+
+\subsection{Notebook \code{02\_Named\_Entity}}
+Stesso dataset del notebook \code{01} (frasi cyber con tag BIO, 11 classi). Split train / validation / test in
+\code{Dataset} e \code{DatasetDict} di Hugging Face; label encoding manuale con \code{id2label} e \code{label2id} ricavati
+dal training; tokenizzazione con allineamento delle label (8 tag per 16 token: la funzione
+\code{align\_labels\_with\_tokens} ripete il tag su ogni token della parola e mette $-100$ sui token speciali, da non
+predire). Il \code{DataCollatorForTokenClassification} completa ogni batch con 0 negli \code{input\_ids} e $-100$ nelle
+label. DataLoader con shuffle sul training. Il modello si carica con lo stesso nome del tokenizer e con i dizionari delle
+label: stampato, mostra embedding, encoder di BERT (self-attention + feed-forward) e un layer lineare finale verso le 11
+classi, l'unica parte inizializzata a caso. Learning rate piccolo, scheduler di \code{transformers}, ciclo train /
+validation con il modello migliore sulla loss di validazione (poi overfitting), test con accuracy, precision, recall e
+matrice di confusione, ignorando le posizioni $-100$.
+
+\subsection{Osservazioni finali}
+È la ``prima ondata'' dei modelli linguistici; da qui la scala è cresciuta (GPT-3, 4, 5\ldots). Il corpus di pre-training
+conta: BERT ha visto Wikipedia, non codice, quindi su compiti di codice un modello pre-addestrato su codice dovrebbe fare
+meglio (nel lab si confrontano a parità di fine-tuning). Con abbastanza testo non etichettato si può fare
+\textbf{domain adaptation}: continuare l'MLM sul proprio dominio, per esempio comandi Bash. Nell'articolo del docente
+migliora i risultati; nel lab non si fa.
+
+\section{Domande aperte e punti da verificare}
+\begin{verifica}
+\begin{itemize}
+  \item Dimensione nascosta di BERT-base: nella trascrizione ``678'', quasi certamente 768 (valore standard di
+        BERT-base).
+  \item Parametri di BERT: in aula ``120 milioni''; slide e articolo dicono 110 milioni (BERT-base).
+  \item ID dei token speciali: confermati in aula 101 per \code{[CLS]} e 0 per il padding; gli altri (\code{[UNK]} 100,
+        \code{[SEP]} 102, \code{[MASK]} 103 nel vocabolario standard di \code{bert-base-uncased}) restano da controllare nel
+        notebook.
+  \item Nome del dataset (``Signer dataset'' nella trascrizione) e numero di frasi del training (2\,952 secondo la
+        trascrizione): da controllare nel notebook.
+  \item Fonte della dimostrazione con \code{[MASK]}: una lezione di Stanford ``scritta come notebook'' (probabilmente il corso di
+        Percy Liang); il nome non è chiaro nella registrazione.
+\end{itemize}
+\end{verifica}

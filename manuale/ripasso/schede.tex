@@ -126,6 +126,47 @@ Parole nuove e rare & tokenizer a subword\\
 \end{center}
 Riferimenti: cap.~\ref{cap:transformer}, \ref{cap:pretrained}.
 
+\section{Pre-training e fine-tuning}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+ & \textbf{GPT} & \textbf{BERT}\\
+\midrule
+Architettura & decoder-only & encoder-only\\
+Pre-training & causale: token successivo & masked language modelling (circa 15\% mascherati)\\
+Label & nessuna & nessuna\\
+Uso tipico & generare (assistenti di oggi) & classificare frasi o token (Lab~4)\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+ & \textbf{Fine-tuning completo} & \textbf{Encoder congelato}\\
+\midrule
+Pesi aggiornati & tutti (circa 110M) + testa & solo la testa\\
+Learning rate & piccolo (``tocco gentile'') & normale per la testa\\
+Prestazioni & in genere migliori & in genere peggiori\\
+Rischi & cancellare la conoscenza; più capacità di imparare shortcut & pochi: la conoscenza resta intatta\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3cm} X}
+\toprule
+\textbf{Compito} & \textbf{Cosa si classifica}\\
+\midrule
+Una frase (sentiment) & un solo embedding, di solito \code{[CLS]} (o la media)\\
+Coppia di frasi & \code{[CLS]} della coppia separata da \code{[SEP]}\\
+NER & ogni token: label allineate con \code{word\_ids}, $-100$ dove non si predice\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Riferimenti: cap.~\ref{cap:pretrained}, \rif{2026-11-30}{30/11}.
+
 \section{Scaling e split}
 \begin{center}
 \small

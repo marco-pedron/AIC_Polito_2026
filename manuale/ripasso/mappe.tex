@@ -272,6 +272,12 @@ capitolo del manuale in cui l'argomento è spiegato. Le tabelle ``quale scelta q
     [{Encoder-only (BERT: classificare, Lab~4); decoder-only (GPT: generare).}]]
   [Tokenizer
     [{Token \textbf{subword}: niente OOV, parole rare da pezzi noti. Addestrato con un budget (BPE, WordPiece, Unigram). Divide, mappa in \code{input\_ids}, tronca, fa padding (attention mask). Va in coppia con il modello.}]]
+  [Pre-training
+    [{\textbf{Senza label}, su corpora enormi (self-supervision). GPT: decoder-only, \textbf{causale} (token successivo). BERT: encoder-only, \textbf{MLM} (15\% dei token mascherati). ULMFiT (LSTM, 2018) ci aveva provato con pochi dati: conta la scala.}]]
+  [Fine-tuning
+    [{Testa di classificazione su \code{[CLS]} (frase) o su ogni token (NER). \textbf{Completo}: più potente, learning rate piccolo, più esposto agli shortcut. \textbf{Encoder congelato}: solo la testa, più sicuro, di solito peggiore. Pochi dati etichettati (Lab~4: 360 frasi).}]]
+  [NER in pratica
+    [{Label per parola $\to$ per token con i \code{word\_ids}; $-100$ su speciali e padding (ignorati dalla loss); data collator per il padding nel batch; stesso nome per tokenizer e modello.}]]
 ]
 \end{forest}
 \end{center}
