@@ -72,7 +72,10 @@ AIC_Polito_2026/
 
 ## Copertura attuale
 
-17 lezioni registrate, dal 21/09 al 30/11/2026, tutte nel diario (l'11/11 è la presentazione del Lab 3).
+17 lezioni registrate, dal 21/09 al 30/11/2026, tutte nel diario (l'11/11 è la presentazione del Lab 3). Da dicembre il
+diario ha anche voci senza registrazione: il seminario del 1/12 (non registrato), le lezioni del 2/12, 14/12 e 15/12
+(segnaposto in attesa del video) e la revisione del Lab 1 del 16/12 (non registrata, da appunti). Nella settimana 7–13/12
+non ci sono state lezioni.
 
 | Data | Argomento |
 |---|---|
@@ -87,6 +90,10 @@ AIC_Polito_2026/
 | 24/11 | DarkVec in pratica (frasi per servizio, risultati, i-DarkVec); dal seq2seq con LSTM al Transformer |
 | 25/11 | Transformer: self-attention, multi-head, decoder e cross-attention, training; positional embedding e tokenizer |
 | 30/11 | Modelli pre-addestrati: pre-training (GPT, BERT, MLM), fine-tuning completo e con encoder congelato, notebook di named entity recognition |
+| 01/12 | Seminario di Vera Rimmer sullo shortcut learning (non registrato, il video non verrà pubblicato) |
+| 02/12 | Fine della deck 10 e avvio del Lab 4 (registrazione non ancora pubblicata) |
+| 14/12, 15/12 | Registrazioni non ancora pubblicate; il 15/12 feedback sui report del Lab 1 e report generati con l'AI |
+| 16/12 | Revisione del Lab 1 (non registrata): uso dell'AI, il "what" e il "why", figure e tabelle nelle 10 pagine |
 
 Few-shot e zero-shot (ultime slide della deck 10) sono una scaletta dalle slide: il docente li presenta prima del Lab 4
 e non sono materia d'esame. Il Lab 4 (BERT e fine-tuning per named entity recognition) entrerà quando esce il testo.

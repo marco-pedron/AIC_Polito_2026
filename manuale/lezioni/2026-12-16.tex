@@ -1,0 +1,114 @@
+% =====================================================================
+\lezione{16/12/2026}{Revisione del Lab~1: come presentare i risultati}
+  {da verificare}
+  {consegna dei report ed esame; report generati con l'AI e uso accettato dell'AI; il ``what'' e il ``why'';
+   esempi (weighted loss, batch size, loss iniziale alta, curve di training, variazione statistica); figure,
+   tabelle e spazio nelle 10 pagine}
+\label{lez:2026-12-16}
+% =====================================================================
+
+\begin{nota}[Fonte]
+Lezione \textbf{non registrata}: la giornata è dedicata alla revisione dei report del Lab~1, con il docente che discute
+gruppo per gruppo. La voce è ricavata da appunti presi durante una delle revisioni e riporta solo le indicazioni
+generali, valide per tutti i gruppi; i commenti sui singoli report restano fuori. Le citazioni sono parafrasi
+fedeli, non trascrizioni verificate.
+\end{nota}
+
+\section{Sintesi}
+Il docente riprende i due messaggi della lezione del \rif{2026-12-15}{15/12}. Primo: \textbf{niente report generati
+dall'AI in un colpo solo}; l'AI va bene come strumento, ma l'idea e l'interpretazione devono essere del gruppo. Secondo:
+per ogni risultato servono il \textbf{``what''} (tabelle e figure) e il \textbf{``why''} (il testo), ed è proprio
+spiegare il perché a fare la differenza ``tra 27--28 e 30''. Seguono indicazioni pratiche su figure, tabelle e spazio:
+le 10 pagine bastano, si tratta di ottimizzare il messaggio. Le regole di consegna sono nel cap.~\ref{cap:formato}, le
+linee guida per il report nel cap.~\ref{cap:lab-report}.
+
+\section{Avvisi pratici}
+\begin{itemize}
+  \item I report si consegnano \textbf{10 giorni prima di un appello qualsiasi}, non per forza quello in cui si fa lo
+        scritto: si può fare lo scritto al primo appello e consegnare i report al terzo, o il contrario. Il voto si
+        verbalizza all'appello in cui sono completate entrambe le parti. Le due cose vanno chiuse \textbf{entro un
+        anno} (vedi i punti da verificare).
+  \item Il report del Lab~1 vale \textbf{+1 oppure 0}, senza voto in trentesimi; chi vuole può chiedere un feedback più
+        dettagliato. Il docente ricontrollerà i report: se lo sforzo l'ha fatto l'AI, il +1 non è garantito.
+  \item Il seminario del \rif{2026-12-01}{01/12} non è stato registrato e non verrà caricato; la lezione del 15/12 sì.
+  \item I dubbi sull'interpretazione dei risultati vanno chiesti \textbf{prima} di consegnare: una volta consegnato,
+        ``ci hai messo la firma''.
+\end{itemize}
+
+\section{Contenuti}
+
+\subsection{Report generati con l'AI}
+Per il docente un report generato con l'AI è una soglia: ``non è il mio lavoro correggere un chatbot''. Davanti a dieci
+pagine di testo così smette di leggere e ne discute all'orale. I report non hanno un voto alto in palio: sono un +1 e
+un'occasione di feedback, e leggerne 46 gli costa molto (``rendiamolo utile, non giochiamo''). Dice di essersi sentito
+``un po' tradito''.
+
+\begin{attenzione}[uso accettato e uso da evitare]
+\begin{itemize}
+  \item \textbf{Accettato}: l'AI come strumento su un'idea propria, per formattazione, LaTeX e codice dei plot. Esempio
+        del docente: fare lo screenshot di una tabella e chiedere a un chatbot di rifarla colorata in LaTeX, ``perché
+        l'idea è vostra''.
+  \item \textbf{Da evitare}: far generare l'intero lab o report in un colpo solo; lasciare all'AI l'interpretazione dei
+        risultati, che diventa una lettura dei numeri (``qui vedo 0,5, qui 0,6, qui 0,7: lo vedo anch'io''); testo
+        prolisso e generico che riempie spazio senza dire nulla.
+\end{itemize}
+Il messaggio deve essere del gruppo: interpretazione, scelta di cosa mostrare e conclusioni.
+\end{attenzione}
+
+\subsection{Il ``what'' e il ``why''}
+``Nella tabella mi scrivete il \emph{what}, nel testo mi scrivete il \emph{why}.'' Nel testo non si riscrivono i numeri
+della tabella (``li leggo da solo''): si spiega perché succedono, se ce lo si aspettava e cosa dicono sul modello o sul
+problema. Bisogna stupirsi davanti a un risultato e chiedersi il perché. Gli esempi discussi:
+\begin{description}[style=nextline,leftmargin=1.5em]
+  \item[Weighted loss] su un problema sbilanciato peggiora l'F1, ed è strano. Il motivo: il peso rende il modello
+        ipersensibile alla classe rara, che ha ``paura'' di sbagliare, e quindi la predice spesso: la recall sale, la
+        precision scende. Per mostrarlo basta una confusion matrix che lo metta in evidenza.
+  \item[Batch size] confrontare batch 1, 8 e 512 solo sui risultati finali (tutti vicini) significa ``guardare la cosa
+        sbagliata''. Con batch piccoli il training è più lento e la loss più oscillante, anche se alla fine converge:
+        vanno mostrati il \textbf{tempo} e l'\textbf{andamento della loss}. Il confronto train/validation qui non serve,
+        perché non è una questione di overfitting.
+  \item[Loss iniziale altissima] se la loss parte da valori enormi (input non normalizzati, learning rate troppo alto) ma
+        poi converge, non servono righe sui decimali: la considerazione giusta è che un modello ancora semplice recupera,
+        quindi \textbf{il problema è facile}.
+  \item[Curve di training] servono a dimostrare che si saprebbe diagnosticare un problema nel mondo reale: learning rate
+        troppo basso, troppo alto (il modello non impara) o un bug.
+  \item[Variazione statistica] una differenza di un paio di punti percentuali su classi con poche centinaia di campioni
+        può essere solo rumore: ``sei sicuro che con un altro seed ottieni gli stessi risultati?''. Il docente non chiede di
+        rilanciare tutto, ma di essere prudenti nelle conclusioni.
+\end{description}
+
+\subsection{Figure, tabelle e spazio}
+\begin{itemize}
+  \item \textbf{Figure piccole ma leggibili}: ridurre la dimensione e aumentare il font.
+  \item \textbf{Accorpare}: invece di tre grafici train+validation per tre batch size, un unico grafico con le sole curve
+        di validation sovrapposte.
+  \item \textbf{Niente figure o tabelle ``che volano''}: ciò che entra nel report va commentato, niente segnaposto. ``Se
+        una cosa non me la commenti nemmeno, era davvero necessario metterla?''
+  \item \textbf{Niente tabelloni}: dieci confusion matrix o classification report quasi identici con quattro cifre
+        decimali non dicono niente.
+  \item \textbf{Tabella delle differenze colorata}: si calcola $A - B$ e si colora ogni cella di verde (migliora), giallo
+        (invariato) o rosso (peggiora). Una tabella tutta gialla dice subito ``non cambia niente''; due tabelle da
+        confrontare (per esempio lineare contro ReLU su validation e test) diventano una sola vista, con una riga di
+        commento.
+  \item Per variazioni piccole, come il numero di layer, basta una tabellina: ``perché gli sto facendo vedere la loss?''.
+  \item \textbf{Plot ben spesi}: mettere immagini solo dove sono richieste non è per forza la scelta migliore. Un grafico
+        non richiesto che dimostra di aver capito vale: per esempio tre o quattro feature scelte a mano che mostrano scale
+        diverse e outlier, e quindi giustificano lo standard scaler invece del min-max; oppure la loss oscillante con
+        batch piccolo.
+\end{itemize}
+
+\begin{sintesi}
+``Non è questione di togliere, è questione di ottimizzare.'' Negli anni scorsi ci sono stati report eccellenti in 10
+pagine, alcuni in 9. Quando lo spazio sembra poco: (1) chiedersi se ogni figura o tabella fa parte del messaggio
+principale ed è commentata, altrimenti toglierla; (2) usare lo spazio liberato per il messaggio principale; (3) chiedersi
+se il messaggio si può dire in modo più efficace, come con la tabella verde/giallo/rosso.
+\end{sintesi}
+
+\section{Domande aperte e punti da verificare}
+\begin{verifica}
+\begin{itemize}
+  \item Validità nel tempo: qui il docente dice che report e scritto vanno completati ``entro un anno, altrimenti le cose
+        cambiano''; il cap.~\ref{cap:formato} riporta che i voti dei report valgono due anni accademici. Da chiarire.
+  \item Docente che ha condotto la revisione e la lezione del 15/12: da confermare con la registrazione del 15/12.
+\end{itemize}
+\end{verifica}
