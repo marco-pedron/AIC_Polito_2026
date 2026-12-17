@@ -15,8 +15,9 @@ sul portale (sezione ``Lab Rules''). Dove le fonti non coincidono lo segnaliamo 
   \item \textbf{Dimensione dei gruppi}: in aula, in una slide (``Classes' structure'') e nei testi dei
         lab \textbf{4 persone} (``novità di quest'anno''); un'altra slide (``Lab activities'') dice
         \textbf{3 persone}.
-  \item \textbf{Scadenza dei report}: la slide e i testi dei Lab~2 e~3 dicono \textbf{10 giorni} prima
-        dell'appello; il testo del Lab~1 dice ``fino a \textbf{due settimane} prima'' di un appello.
+  \item \textbf{Scadenza dei report}: la slide e i testi dei Lab~2, 3 e~4 dicono \textbf{10 giorni} prima
+        di un appello, come ripetuto alla revisione del Lab~1 (\rif{2026-12-16}{16/12}); il testo del Lab~1 dice
+        ``fino a \textbf{due settimane} prima''.
   \item \textbf{Lab 2}: la slide lo chiama \en{supervised traffic classification}; il testo ufficiale
         tratta la classificazione malware/goodware da sequenze di API call (cap.~\ref{cap:lab2}).
 \end{itemize}
@@ -125,7 +126,7 @@ Un \textbf{file zip} per lab, chiamato \code{groupID\_labX.zip} secondo i testi 
         esecuzione visibili), \textbf{commentato} e \textbf{rieseguibile} (seed fissati); secondo i testi
         dei lab va incluso sia il \code{.ipynb} sia un export HTML.
   \item \textbf{Experiment logbook} (novità di quest'anno): una tabella con una riga per ogni
-        addestramento, con budget di circa 25 run per lab (circa 30 nel Lab~2); \textbf{non conta} nelle 10 pagine
+        addestramento, con budget di circa 25 run per lab (circa 30 nel Lab~2, circa 12 nel Lab~4); \textbf{non conta} nelle 10 pagine
         (dettagli nel cap.~\ref{cap:lab-report}).
 \end{enumerate}
 
@@ -161,6 +162,13 @@ responsabili di verificare e capire tutto ciò che consegnate: niente copia-inco
 sembra interamente ``GPT-made'', senza ragionamento, il gruppo viene \textbf{chiamato per un orale}.
 I testi dei lab aggiungono che saper trovare e correggere bug, anche nel codice generato dall'AI,
 può essere valutato allo scritto, dove c'è una parte di comprensione del codice da fare senza AI.
+
+Dopo il Lab~1 la regola è diventata esplicita (\rif{2026-12-15}{15/12}, concordata tra i due docenti):
+se un report dà l'impressione di testo generato con l'AI, il docente \textbf{smette di leggerlo} e lo si
+discute all'orale. Riformulare o farsi aiutare va bene; il report va però riletto e l'interpretazione
+deve essere del gruppo. Il report è firmato da tutti: ne rispondono tutti i membri, a prescindere da chi
+ha scritto quale sezione. Anche il +1 del Lab~1 non è garantito se ``lo sforzo l'ha fatto l'AI''
+(\rif{2026-12-16}{16/12}).
 
 \section{Esame scritto}
 \begin{itemize}
@@ -249,6 +257,10 @@ $24{,}2 \Rightarrow 24$.
 \rif{2026-11-24}{24/11} & DarkVec: frasi per servizio, risultati, i-DarkVec; seq2seq con LSTM, attention, panoramica del Transformer & 8 (pp.\ 46--90), 9 (pp.\ 1--45)\\
 \rif{2026-11-25}{25/11} & Transformer: self-attention, multi-head, decoder, cross-attention, training; positional embedding; tokenizer; notebook \code{01\_tokenizer} & 9 (tutte), 10 (pp.\ 1--45)\\
 \rif{2026-11-30}{30/11} & Fine di \code{01\_tokenizer} (troncamento, \code{word\_ids}); pre-training (ULMFiT, GPT, BERT, MLM); fine-tuning completo e congelato; notebook \code{02\_Named\_Entity} & 10 (pp.\ 46--83)\\
+\rif{2026-12-01}{01/12} & Seminario sullo shortcut learning (non registrato) & ---\\
+\rif{2026-12-02}{02/12} & Few-shot, zero-shot e instruction tuning, da GPT-3 a ChatGPT (non d'esame); presentazione del Lab~4 & 10 (pp.\ 84--111)\\
+\rif{2026-12-15}{15/12} & Feedback sui report del Lab~1: uso dell'AI, come presentare numeri, figure e tabelle & ---\\
+\rif{2026-12-16}{16/12} & Revisione del Lab~1 (non registrata): il ``what'' e il ``why'', figure, tabelle e spazio & ---\\
 \bottomrule
 \end{tabularx}
 \end{center}

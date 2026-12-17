@@ -1,6 +1,6 @@
 \chapter{Tokenizer e modelli pre-addestrati}
 \label{cap:pretrained}
-\fonti{\rif{2026-11-25}{25/11}, \rif{2026-11-30}{30/11}}{10\_Pretrained\_Models, pp.\ 1--111}
+\fonti{\rif{2026-11-25}{25/11}, \rif{2026-11-30}{30/11}, \rif{2026-12-02}{02/12}}{10\_Pretrained\_Models, pp.\ 1--111}
 
 Ultima deck del corso. Il percorso (slide 10, pp.~2--5) ha tre tappe:
 \begin{enumerate}
@@ -15,8 +15,8 @@ a un Transformer un compito che prima non sapeva fare (\rif{2026-11-25}{25/11}).
 
 \begin{nota}[Copertura in aula]
 25/11: pp.~1--45 (tokenizer) e inizio del notebook \code{01\_tokenizer}. 30/11: fine del notebook \code{01}, pp.~46--83
-(pre-training e fine-tuning) e notebook \code{02\_Named\_Entity}. Le ultime slide (seconda e terza ondata, pp.~84--110) sono
-rinviate a dieci minuti prima del Lab~4 (2/12): per il docente sono ``aneddotiche'' e \textbf{non} saranno materia d'esame.
+(pre-training e fine-tuning) e notebook \code{02\_Named\_Entity}. 02/12: le ultime slide (seconda e terza ondata, pp.~84--111),
+in una ventina di minuti prima del Lab~4; per il docente sono ``qualitative'' e \textbf{non} sono materia d'esame.
 \end{nota}
 
 % =====================================================================
@@ -311,9 +311,9 @@ per mancanza di tempo.
 % =====================================================================
 \section{Few-shot e zero-shot (seconda ondata)}
 \begin{nota}[Non è materia d'esame]
-Il 30/11 il docente non ha svolto queste slide: le presenterà in dieci minuti prima del Lab~4 (2/12) come ``aneddoti'' su come si è
-arrivati da BERT agli assistenti come GPT o Claude, che non si addestrano né si rifiniscono. Ha detto esplicitamente che ``non sarà
-nemmeno parte dell'esame''. Scaletta dalle slide 10, pp.~84--110.
+Il docente ha svolto queste slide il \rif{2026-12-02}{02/12}, prima del Lab~4, come intuizione su come si è arrivati da BERT
+agli assistenti come GPT o Claude, che si usano senza addestrarli né rifinirli. Alla \rif{2026-11-30}{30/11} aveva detto che
+``non sarà nemmeno parte dell'esame'', il 02/12 che non ci insisterà; non entrano nel lab. Slide 10, pp.~84--111.
 \end{nota}
 \begin{itemize}
   \item Il fine-tuning richiede ancora label e un modello dedicato per ogni compito (traduttore, recensore, riassuntore): si può fare
@@ -321,10 +321,15 @@ nemmeno parte dell'esame''. Scaletta dalle slide 10, pp.~84--110.
   \item \textbf{Scaling}: OpenAI ha scoperto che un pre-training più grande (modello più grande, più dati) sblocca capacità nascoste
         (\emph{Scaling Laws for Neural Language Models}; \emph{Language Models are Few-Shot Learners}). \textbf{Few-shot learning}: il
         modello svolge un compito nuovo dopo aver visto pochi esempi \textbf{nel prompt}, senza altro fine-tuning; sfrutta il
-        pre-training causale, perché il modello cerca di completare i token mancanti (pp.~92--99).
+        pre-training causale, perché il modello cerca di completare i token mancanti (pp.~92--99). Emerge solo con la scala:
+        GPT-1, GPT-2 e BERT non ce l'hanno; GPT-3 (2020) sì, ed è il primo modello che OpenAI non rilascia al pubblico.
   \item \textbf{Zero-shot} (Google, ICLR 2022, \emph{Finetuned Language Models are Zero-shot Learners}): si continua a fare
         fine-tuning, ma su quanti più compiti possibile (lo fanno Google e OpenAI: non più modelli pre-addestrati ma modelli
-        \emph{istruiti}); al test il modello affronta compiti mai visti, anche senza esempi (pp.~100--105).
+        \emph{istruiti}); ogni esempio inizia con l'istruzione del compito (\textbf{instruction tuning}). Al test un modello
+        abbastanza grande affronta compiti mai visti (\emph{held-out}), anche senza esempi; più gruppi di compiti si usano
+        nel fine-tuning, meglio va sugli held-out (p.~105: da 1 a 7 gruppi, media da 49,9\% a 63,5\%). L'intuizione del
+        docente: l'instruction tuning fa da ponte tra la richiesta dell'utente e la conoscenza del pre-training
+        (pp.~100--105).
   \item Evoluzione: GPT-3 (2020), InstructGPT (2022), ChatGPT (2022); oggi il panorama è più ricco (classifiche come LiveBench), con
         modelli aperti per ora non ai primi posti (pp.~106--110).
 \end{itemize}

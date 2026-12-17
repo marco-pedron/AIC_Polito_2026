@@ -1,25 +1,130 @@
 % =====================================================================
-\lezione{02/12/2026}{Fine dei modelli pre-addestrati e Lab~4 (in attesa della registrazione)}
+\lezione{02/12/2026}{Seconda ondata dei modelli linguistici e avvio del Lab~4}
   {Prof.~Matteo Boffa}
-  {ultime slide della deck 10 (seconda e terza ondata: few-shot, zero-shot, modelli istruiti); avvio del Lab~4
-   (fine-tuning di BERT per named entity recognition)}
+  {ripasso: fine-tuning completo o con encoder congelato e shortcut; il fine-tuning chiede ancora label; few-shot
+   learning e scala; zero-shot e instruction tuning; da GPT-3 a ChatGPT; il panorama di oggi (slide~10, pp.~84--111);
+   presentazione del Lab~4}
 \label{lez:2026-12-02}
 % =====================================================================
 
 \begin{nota}[Fonte]
-La registrazione \textbf{non è ancora stata pubblicata}. Il programma della giornata è quello annunciato alla
-\rif{2026-11-30}{30/11}; la voce va completata quando esce il video.
+Trascrizione automatica della registrazione (circa 24 minuti), revisionata, confrontata con le slide
+\emph{10\_Pretrained\_Models} (pp.~84--111) e con il testo del Lab~4 (``\emph{Project 4: Natural Language Processing}'').
+Dopo la presentazione la registrazione si ferma: il resto della sessione è lavoro a gruppi.
 \end{nota}
 
 \section{Sintesi}
-Secondo quanto annunciato il 30/11: una decina di minuti per chiudere le slide \emph{10\_Pretrained\_Models} (circa otto
-slide ``aneddotiche'' su seconda e terza ondata, \textbf{non} d'esame), poi la sessione del \textbf{Lab~4}, che riproduce un
-articolo del docente su dati di comandi di shell partendo dal notebook \code{02\_Named\_Entity}. Teoria nel
-cap.~\ref{cap:pretrained}.
+Il docente chiude la deck sui modelli pre-addestrati con una ventina di minuti ``qualitativi'': come si è passati da
+BERT, che per ogni compito va ancora rifinito con dati etichettati, ad assistenti come ChatGPT, che si usano così come
+sono. Due passaggi: il \textbf{few-shot learning}, che emerge scalando modello e dati di pre-training, e lo
+\textbf{zero-shot} ottenuto con l'\textbf{instruction tuning}. Poi presenta il \textbf{Lab~4}: fine-tuning di un modello
+tipo BERT per assegnare a ogni parola di una sessione SSH raccolta da un honeypot una tattica MITRE ATT\&CK. Teoria nel
+cap.~\ref{cap:pretrained}, consegna nel cap.~\ref{cap:lab4}.
+
+\section{Avvisi pratici}
+\begin{itemize}
+  \item Tutto ciò che serve per il Lab~4, codice compreso, è stato svolto lunedì \rif{2026-11-30}{30/11}. La parte di
+        oggi non entra nel lab.
+  \item Il testo del Lab~4 è online. Regole come per gli altri lab, logbook compreso, ma con un budget più piccolo:
+        circa \textbf{12 run}, perché fare fine-tuning è più semplice che addestrare da zero (``se avete ancora gli incubi
+        con le LSTM, qui non succede'').
+  \item Su Colab: il fine-tuning è più lento perché i pesi sono di più. Avviare la sessione con GPU solo quando il codice
+        gira senza errori, poi lasciarlo lavorare (``dieci, venti minuti'') senza restare a guardarlo.
+  \item Per domande, tesi o altro materiale si può scrivere al docente.
+\end{itemize}
 
 \begin{esame}[cosa conta]
-Le slide sulla seconda e terza ondata (few-shot, zero-shot, modelli istruiti) non sono materia d'esame
-(\rif{2026-11-30}{30/11}).
+Seconda e terza ondata (few-shot, zero-shot, instruction tuning, storia di ChatGPT) servono a dare l'intuizione: il
+docente ripete che ``non insisterà'' su questa parte all'esame, come aveva già detto alla \rif{2026-11-30}{30/11}
+(``non sarà nemmeno parte dell'esame''). Sei anni di ricerca in sei slide: se qualcosa non è chiaro, è normale.
 \end{esame}
 
-\dacompletare{Contenuti, avvisi pratici e indicazioni sul Lab~4: da scrivere dalla registrazione, quando sarà pubblicata.}
+\section{Contenuti}
+
+\subsection{Ripasso: fine-tuning e shortcut}
+Fine della prima ondata: un modello pre-addestrato da chi ha dati e risorse (Google, OpenAI) si scarica da Hugging Face,
+ma per usarlo serve una testa di classificazione addestrata con i propri dati. Si può aggiornare \textbf{tutta}
+l'architettura, che ha ``più muscoli'' ed è più potente ma perde parte della conoscenza generica del pre-training; oppure
+\textbf{congelare} l'encoder e addestrare solo la testa, più conservativo e più sicuro. Il docente collega il tema al
+seminario del giorno prima (\rif{2026-12-01}{01/12}): in letteratura, più muscoli si danno a un modello, più torna al
+pattern matching e più impara gli \textbf{shortcut} presenti nei dati. Nel lab si vedrà quanto si perde in prestazioni
+congelando l'encoder.
+
+\subsection{Il fine-tuning chiede ancora label}
+Pre-training + fine-tuning crea \textbf{un modello dedicato per ogni compito} (slide 10, pp.~85--91): un traduttore
+rifinito su coppie di frasi, un classificatore di recensioni su recensioni etichettate, un riassuntore su esempi di
+riassunti. Servono meno label che per un addestramento end-to-end, ma servono sempre, insieme a un altro addestramento.
+Non è così che si usa ChatGPT: si può fare di meglio?
+
+\subsection{Few-shot learning}
+OpenAI scopre che un pre-training migliore, cioè \textbf{modello più grande e più dati}, sblocca proprietà nascoste
+(pp.~92--99; articoli \emph{Scaling Laws for Neural Language Models} e \emph{Language Models are Few-Shot Learners}). Il
+modello è decoder-only e genera ogni token a partire da quelli generati prima: se nel prompt, oltre al compito
+(``stabilisci se la recensione è positiva o negativa''), si mettono alcuni esempi risolti e poi la frase nuova, la
+previsione del token successivo tende a seguire lo schema degli esempi. È il \textbf{few-shot learning}: il modello
+svolge un compito nuovo dopo pochi esempi \textbf{nel prompt}, senza altro fine-tuning. Sfrutta proprio il compito di
+pre-training causale.
+
+La proprietà non c'è in GPT-1, GPT-2 o BERT: compare con la scala. Il grafico della slide mostra la loss di test che
+scende al crescere del numero di parametri. Il confronto del docente: tanti dati per l'addestramento end-to-end, meno
+dati per il fine-tuning, da uno a quattro esempi per il few-shot.
+
+\subsection{Zero-shot e instruction tuning}
+Il passo successivo è non dare nemmeno gli esempi. GPT-3 (2020) mostra le capacità few-shot ed è il primo modello che
+OpenAI non rilascia al pubblico, per timore degli effetti. Nel 2022 Google ``sgancia la bomba'' (pp.~100--105;
+\emph{Finetuned Language Models are Zero-shot Learners}, ICLR 2022):
+\begin{enumerate}
+  \item si continua a fare fine-tuning, ma su \textbf{quanti più compiti possibile} (ragionamento di senso comune,
+        traduzione, sentiment analysis, risoluzione delle coreferenze\ldots) e ogni esempio inizia con
+        l'\textbf{istruzione} di cosa fare: è l'\textbf{instruction tuning};
+  \item il fine-tuning non è più lasciato all'utente: lo fanno Google o OpenAI, e si ricevono modelli \emph{istruiti},
+        non più pre-addestrati;
+  \item al test, se il modello è abbastanza grande, risolve anche compiti \textbf{mai visti} (\emph{held-out}), persino
+        in \textbf{zero-shot}, cioè senza alcun esempio.
+\end{enumerate}
+L'intuizione del docente: il pre-training costruisce una grande base di conoscenza, ma il modello non sa come
+interrogarla; l'instruction tuning fa da ponte tra la richiesta dell'utente e quella conoscenza. Nel grafico della slide
+(p.~105) le prestazioni sui gruppi di compiti held-out crescono man mano che si aggiungono gruppi di compiti al
+fine-tuning: da 1 a 7 gruppi (da 11 a 39 dataset) la media passa da 49,9\% a 63,5\%; la curva del ragionamento di senso
+comune, quella commentata in aula, da circa 68\% a oltre 80\%.
+
+\subsection{Da GPT-3 a ChatGPT e il panorama di oggi}
+OpenAI è stata la più veloce a unire i pezzi (pp.~106--108): GPT-3 (2020), InstructGPT (2022, istruzioni nel ciclo di
+addestramento, non rilasciato) e ChatGPT (novembre 2022): pre-training su larga scala per avere il few-shot, instruction
+tuning per farne a meno, e le risorse per scalare. Aneddoto: a ottobre 2022, a una scuola di dottorato su NLP e
+Transformer, ``nessuno l'aveva vista arrivare'', anche se gli articoli erano già usciti. Oggi il panorama è più ricco
+(pp.~109--110, classifica LiveBench): Claude, modelli aperti come DeepSeek, Kimi, GLM, che però per ora non sono ai primi
+posti. Ogni nuovo benchmark viene superato in poco tempo, quindi è difficile misurare davvero le capacità dei modelli.
+Altro materiale sul sito del docente (p.~111).
+
+\subsection{Presentazione del Lab~4}
+Il lab non usa GPT, che richiede troppe risorse e più tempo per spiegarlo: resta sulla \textbf{prima ondata}, per
+mostrare che anche con il fine-tuning di un modello pre-addestrato si fa qualcosa di utile. Secondo il docente un modello
+di questo tipo serve al ``pensiero veloce'': processare migliaia di log in aiuto all'esperto di sicurezza. Vale anche
+per tecnologie più vecchie come Word2Vec e DarkVec: restano utili e un modello come GPT non le sostituisce, perché non
+scala e richiede molto più tempo.
+
+Il caso: un \textbf{honeypot} è un sensore esposto su Internet, un po' più interattivo di una darknet
+(cap.~\ref{cap:darkvec}). \textbf{Cowrie} accetta il login dopo due o tre tentativi con password deboli e dà
+all'attaccante un terminale Bash simulato, mentre si registra ciò che fa. L'obiettivo è astrarre i comandi grezzi in
+\textbf{tattiche MITRE ATT\&CK}: scaricare un programma, cambiarne i permessi ed eseguirlo è \emph{execution};
+esplorare le cartelle (\code{ls}, \code{cd}, \code{cat} sulle credenziali) è \emph{discovery}. Le fasi:
+\begin{enumerate}
+  \item analisi dei dati e \textbf{tokenizzazione}: un tokenizer pre-addestrato su codice gestisce meglio le sessioni
+        SSH?
+  \item fine-tuning di tre modelli: BERT pre-addestrato da Hugging Face; la stessa architettura con i pesi
+        riinizializzati a caso (il modello ``nudo''), per vedere se il pre-training aiuta; un modello pre-addestrato su
+        codice, per vedere se migliora ancora;
+  \item applicazione alla sicurezza: dalle sequenze grezze alle \textbf{fingerprint} di tattiche nel tempo, con un
+        grafico da interpretare (``niente spoiler'').
+\end{enumerate}
+
+\section{Domande aperte e punti da verificare}
+\begin{verifica}
+\begin{itemize}
+  \item ``Pensiero veloce e lento'': il docente rimanda a indicazioni ``nell'ultima parte delle slide'' e ``nell'ultima
+        appendice'', ma la versione locale della deck 10 finisce a p.~111 senza appendice. Forse sono in un'altra versione
+        delle slide o nel materiale del lab.
+  \item Data di GPT-3: in aula prima ``2021'', poi corretta in 2020, come nella slide.
+\end{itemize}
+\end{verifica}

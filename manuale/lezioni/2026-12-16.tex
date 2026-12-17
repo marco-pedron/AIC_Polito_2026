@@ -1,6 +1,6 @@
 % =====================================================================
 \lezione{16/12/2026}{Revisione del Lab~1: come presentare i risultati}
-  {da verificare}
+  {Prof.~Matteo Boffa}
   {consegna dei report ed esame; report generati con l'AI e uso accettato dell'AI; il ``what'' e il ``why'';
    esempi (weighted loss, batch size, loss iniziale alta, curve di training, variazione statistica); figure,
    tabelle e spazio nelle 10 pagine}
@@ -8,14 +8,15 @@
 % =====================================================================
 
 \begin{nota}[Fonte]
-Lezione \textbf{non registrata}: la giornata è dedicata alla revisione dei report del Lab~1, con il docente che discute
-gruppo per gruppo. La voce è ricavata da appunti presi durante una delle revisioni e riporta solo le indicazioni
-generali, valide per tutti i gruppi; i commenti sui singoli report restano fuori. Le citazioni sono parafrasi
-fedeli, non trascrizioni verificate.
+Giornata \textbf{non registrata}: è dedicata alla revisione dei report del Lab~1, con il docente che discute gruppo per
+gruppo. La voce viene dal resoconto scritto dopo una delle revisioni e riporta solo le indicazioni generali, valide per
+tutti i gruppi; i commenti sui singoli report restano fuori. Le citazioni sono parafrasi fedeli, non trascrizioni
+verificate. Il docente è il Prof.~Boffa: è lui ad aver tenuto la lezione del \rif{2026-12-15}{15/12}, che alla revisione
+dice di voler caricare.
 \end{nota}
 
 \section{Sintesi}
-Il docente riprende i due messaggi della lezione del \rif{2026-12-15}{15/12}. Primo: \textbf{niente report generati
+Il docente riprende i due messaggi della lezione del \rif{2026-12-15}{15/12}, dove ha mostrato gli esempi anonimi. Primo: \textbf{niente report generati
 dall'AI in un colpo solo}; l'AI va bene come strumento, ma l'idea e l'interpretazione devono essere del gruppo. Secondo:
 per ogni risultato servono il \textbf{``what''} (tabelle e figure) e il \textbf{``why''} (il testo), ed è proprio
 spiegare il perché a fare la differenza ``tra 27--28 e 30''. Seguono indicazioni pratiche su figure, tabelle e spazio:
@@ -30,7 +31,8 @@ linee guida per il report nel cap.~\ref{cap:lab-report}.
         anno} (vedi i punti da verificare).
   \item Il report del Lab~1 vale \textbf{+1 oppure 0}, senza voto in trentesimi; chi vuole può chiedere un feedback più
         dettagliato. Il docente ricontrollerà i report: se lo sforzo l'ha fatto l'AI, il +1 non è garantito.
-  \item Il seminario del \rif{2026-12-01}{01/12} non è stato registrato e non verrà caricato; la lezione del 15/12 sì.
+  \item Il seminario del \rif{2026-12-01}{01/12} non è stato registrato e non verrà caricato; la lezione del 15/12 è
+        stata registrata ed è disponibile.
   \item I dubbi sull'interpretazione dei risultati vanno chiesti \textbf{prima} di consegnare: una volta consegnato,
         ``ci hai messo la firma''.
 \end{itemize}
@@ -58,18 +60,20 @@ Il messaggio deve essere del gruppo: interpretazione, scelta di cosa mostrare e 
 \subsection{Il ``what'' e il ``why''}
 ``Nella tabella mi scrivete il \emph{what}, nel testo mi scrivete il \emph{why}.'' Nel testo non si riscrivono i numeri
 della tabella (``li leggo da solo''): si spiega perché succedono, se ce lo si aspettava e cosa dicono sul modello o sul
-problema. Bisogna stupirsi davanti a un risultato e chiedersi il perché. Gli esempi discussi:
+problema. Bisogna stupirsi davanti a un risultato e chiedersi il perché: ``mi hai scritto quali sono i numeri, ma ti sei
+chiesto perché sono quei numeri? Ti sei stupito?''. Gli esempi discussi:
 \begin{description}[style=nextline,leftmargin=1.5em]
   \item[Weighted loss] su un problema sbilanciato peggiora l'F1, ed è strano. Il motivo: il peso rende il modello
         ipersensibile alla classe rara, che ha ``paura'' di sbagliare, e quindi la predice spesso: la recall sale, la
         precision scende. Per mostrarlo basta una confusion matrix che lo metta in evidenza.
-  \item[Batch size] confrontare batch 1, 8 e 512 solo sui risultati finali (tutti vicini) significa ``guardare la cosa
-        sbagliata''. Con batch piccoli il training è più lento e la loss più oscillante, anche se alla fine converge:
+  \item[Batch size] confrontare batch 1, 8 e 512 solo sui risultati finali (per esempio 92, 93 e 95: ``sono tutti
+        lì'') significa ``guardare la cosa sbagliata''. Con batch piccoli il training è più lento e la loss più oscillante, anche se alla fine converge:
         vanno mostrati il \textbf{tempo} e l'\textbf{andamento della loss}. Il confronto train/validation qui non serve,
         perché non è una questione di overfitting.
-  \item[Loss iniziale altissima] se la loss parte da valori enormi (input non normalizzati, learning rate troppo alto) ma
-        poi converge, non servono righe sui decimali: la considerazione giusta è che un modello ancora semplice recupera,
-        quindi \textbf{il problema è facile}.
+  \item[Loss iniziale altissima] se la loss parte da valori enormi (nell'esempio circa 70\,000, con input non
+        normalizzati o learning rate troppo alto) ma poi converge, non servono righe sui decimali (0,12, 0,13,
+        0,14\ldots): la considerazione giusta è che un modello ancora semplice recupera, quindi \textbf{il problema è
+        facile}.
   \item[Curve di training] servono a dimostrare che si saprebbe diagnosticare un problema nel mondo reale: learning rate
         troppo basso, troppo alto (il modello non impara) o un bug.
   \item[Variazione statistica] una differenza di un paio di punti percentuali su classi con poche centinaia di campioni
@@ -84,8 +88,8 @@ problema. Bisogna stupirsi davanti a un risultato e chiedersi il perché. Gli es
         di validation sovrapposte.
   \item \textbf{Niente figure o tabelle ``che volano''}: ciò che entra nel report va commentato, niente segnaposto. ``Se
         una cosa non me la commenti nemmeno, era davvero necessario metterla?''
-  \item \textbf{Niente tabelloni}: dieci confusion matrix o classification report quasi identici con quattro cifre
-        decimali non dicono niente.
+  \item \textbf{Niente tabelloni}: dieci confusion matrix o classification report quasi identici, con differenze alla
+        quarta cifra decimale (0,99986 contro 0,99982), non dicono niente.
   \item \textbf{Tabella delle differenze colorata}: si calcola $A - B$ e si colora ogni cella di verde (migliora), giallo
         (invariato) o rosso (peggiora). Una tabella tutta gialla dice subito ``non cambia niente''; due tabelle da
         confrontare (per esempio lineare contro ReLU su validation e test) diventano una sola vista, con una riga di
@@ -109,6 +113,5 @@ se il messaggio si può dire in modo più efficace, come con la tabella verde/gi
 \begin{itemize}
   \item Validità nel tempo: qui il docente dice che report e scritto vanno completati ``entro un anno, altrimenti le cose
         cambiano''; il cap.~\ref{cap:formato} riporta che i voti dei report valgono due anni accademici. Da chiarire.
-  \item Docente che ha condotto la revisione e la lezione del 15/12: da confermare con la registrazione del 15/12.
 \end{itemize}
 \end{verifica}

@@ -2,9 +2,10 @@
 \label{cap:lab-report}
 
 \begin{nota}[Fonti]
-Slide \emph{0-Intro-Course}, linee guida date in aula alla \rif{2026-10-20}{20/10}, sezioni
-``Lab Rules'', ``How to work'' e ``Self-assessment'' dei testi del Lab~1 e del Lab~3. Regole di
-consegna, scadenze e voto sono nel cap.~\ref{cap:formato}.
+Slide \emph{0-Intro-Course}, linee guida date in aula alla \rif{2026-10-20}{20/10}, feedback sui
+report del Lab~1 (\rif{2026-12-15}{15/12} e \rif{2026-12-16}{16/12}), sezioni ``Lab Rules'', ``How to
+work'' e ``Self-assessment'' dei testi dei lab. Regole di consegna, scadenze e voto sono nel
+cap.~\ref{cap:formato}.
 \end{nota}
 
 \section{I quattro laboratori}
@@ -19,8 +20,8 @@ consegna, scadenze e voto sono nel cap.~\ref{cap:formato}.
 2 & 6 h & Classificazione supervisionata malware/goodware da sequenze di API call (la slide
           parla di \en{supervised traffic classification}). & cap.~\ref{cap:lab2}\\
 3 & 6 h & Anomaly detection supervisionata e non supervisionata su log di un IDS. & cap.~\ref{cap:lab3}\\
-4 & 6 h & NLP e clustering per il rilevamento di botnet (non ancora assegnato; secondo il docente il materiale
-          collegato a DarkVec ne anticipa il contenuto, cap.~\ref{cap:darkvec}). & ---\\
+4 & 6 h & NLP: fine-tuning di modelli linguistici (BERT, UniXcoder) per assegnare tattiche MITRE ATT\&CK
+          alle parole di sessioni SSH raccolte da un honeypot. & cap.~\ref{cap:lab4}\\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -48,7 +49,8 @@ Dai testi dei lab di quest'anno:
   \item Le decisioni di preprocessing e di analisi dei dati vanno nel testo del report, non nel logbook.
         Nel Lab~3 uno sweep diagnostico per scegliere un parametro (gomito dell'SSE, k-distance plot,
         varianza spiegata) conta come un solo run.
-  \item \textbf{Budget} di circa \textbf{25 run} per lab (circa 30 nel Lab~2, con modelli più pesanti): prima di ogni run il logbook deve dire perché
+  \item \textbf{Budget} di circa \textbf{25 run} per lab (circa 30 nel Lab~2, con modelli più pesanti; circa 12 nel
+        Lab~4, dove il fine-tuning richiede meno tentativi): prima di ogni run il logbook deve dire perché
         vale uno degli slot rimasti. Non è un limite hardware: è la competenza che si vuole allenare
         (``ho fatto una grid su tutti i parametri'' non è una buona risposta).
   \item \textbf{Predict-then-check}: scrivere l'ipotesi prima, poi confrontarla con il risultato.
@@ -95,12 +97,33 @@ vale di più''. I criteri ricorrenti sono:
 Le performance non vengono confrontate tra gruppi.
 \end{esame}
 
+\begin{esame}[il feedback sul Lab~1]
+Dopo aver letto i report del Lab~1 il Prof.~Boffa ha dato indicazioni precise (\rif{2026-12-15}{15/12},
+\rif{2026-12-16}{16/12}):
+\begin{itemize}
+  \item \textbf{niente testo generato con l'AI} in un colpo solo: se il report dà questa impressione il
+        docente smette di leggere e lo si discute all'orale. L'AI va bene come strumento (formattazione,
+        \LaTeX, codice dei plot), ma idea e interpretazione devono essere del gruppo, e il report va riletto;
+  \item nella tabella il \textbf{``what''}, nel testo il \textbf{``why''}: non riscrivere i numeri, spiegare
+        perché succedono e se erano attesi. È ciò che fa la differenza ``tra 27--28 e 30'';
+  \item numeri con la precisione che serve (97,8\%, non 0,9781); figure piccole con testo grande,
+        leggibili su carta; didascalie che dicono cosa si vede e su quale partizione; ogni figura e tabella
+        commentata, altrimenti si toglie;
+  \item accorpare i grafici (una sola figura con le curve di validation), usare tabelle delle differenze
+        colorate, spendere lo spazio sul messaggio principale: le 10 pagine bastano;
+  \item un risultato negativo, notato e spiegato, vale quanto uno positivo.
+\end{itemize}
+\end{esame}
+
 \section{Checklist prima di consegnare}
 \begin{itemize}
   \item[$\square$] Intestazione con \textbf{ID del lab, ID del gruppo, nomi ed email}.
   \item[$\square$] Massimo \textbf{10 pagine}, font normale; logbook a parte (non conta nelle pagine).
   \item[$\square$] Logbook completo: ipotesi scritte prima, una modifica per run, budget rispettato e motivato.
   \item[$\square$] Ogni affermazione ``è meglio'' dice \textbf{rispetto a cosa} e \textbf{con quale metrica}.
+  \item[$\square$] Il testo spiega il \textbf{perché} dei risultati e non ripete i numeri delle tabelle; ogni figura e
+        tabella è commentata e ha una didascalia informativa.
+  \item[$\square$] Il report è stato riletto da tutto il gruppo: niente testo generato e non controllato.
   \item[$\square$] Metriche adatte allo sbilanciamento (per classe, F1, macro), non solo accuracy.
   \item[$\square$] \textbf{Learning curve} di training e validation leggibili, con plateau (o spiegazione del perché no).
   \item[$\square$] Tabelle di confronto tra architetture/iperparametri.

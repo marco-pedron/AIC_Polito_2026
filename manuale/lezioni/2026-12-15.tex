@@ -1,21 +1,119 @@
 % =====================================================================
-\lezione{15/12/2026}{Feedback sui report del Lab~1 (in attesa della registrazione)}
-  {da verificare}
-  {feedback generale sui report del Lab~1; segnali di report generati con l'AI; altri argomenti da verificare}
+\lezione{15/12/2026}{Feedback sui report del Lab~1: uso dell'AI e presentazione dei risultati}
+  {Prof.~Matteo Boffa}
+  {report del Lab~1 e testo generato con l'AI; la politica del docente (orale sul report); esempi anonimi di cattivo
+   uso dell'AI; come presentare numeri, figure, tabelle e didascalie; cosa è piaciuto (logbook, risultati negativi
+   spiegati); spazio nelle 10 pagine}
 \label{lez:2026-12-15}
 % =====================================================================
 
 \begin{nota}[Fonte]
-La registrazione \textbf{non è ancora stata pubblicata}: il docente ha detto che la caricherà a breve. Quanto segue viene
-da ciò che il docente ne ha riassunto il giorno dopo, alla revisione del Lab~1 (\rif{2026-12-16}{16/12}).
+Trascrizione automatica della registrazione (circa 35 minuti), revisionata. Gli esempi mostrati in aula sono estratti
+anonimi dei report del Lab~1: qui se ne riporta solo il senso, senza ricondurli a nessun gruppo. Il giorno dopo il
+docente ha ripreso questi messaggi alla revisione del Lab~1 (\rif{2026-12-16}{16/12}).
 \end{nota}
 
 \section{Sintesi}
-Parte della lezione è dedicata ai report del Lab~1. Il docente mostra esempi di quelli che per lui sono
-\textbf{segnali di un report generato con l'AI} e spiega che per lui sono una soglia: davanti a un report così smette di
-leggere e ne discute all'orale. Dà poi una serie di indicazioni su come presentare risultati, figure e tabelle, riprese
-e messe in pratica alla revisione del 16/12. Le regole di consegna sono nel cap.~\ref{cap:formato}, le linee guida per il
-report nel cap.~\ref{cap:lab-report}.
+Lezione breve: per un problema con l'aula lo slot è diviso a metà con un altro docente. Il Prof.~Boffa la dedica ai
+report del Lab~1 e vuole che sia registrata. Il bilancio è negativo: molti report contengono testo
+\textbf{interamente generato con l'AI}, con risultati commentati a caso, e sono quasi impossibili da correggere. La
+politica, concordata con il Prof.~Giordano: se un report dà questa impressione il docente \textbf{smette di leggere} e
+lo si discute \textbf{all'orale}. Seguono esempi anonimi di cattivo uso dell'AI e indicazioni su come presentare i
+risultati: scegliere il messaggio, numeri con la precisione che serve, figure piccole ma leggibili, didascalie che
+spiegano, ogni tabella commentata. Regole di consegna nel cap.~\ref{cap:formato}, linee guida nel
+cap.~\ref{cap:lab-report}.
 
-\dacompletare{Esempi mostrati in aula, eventuali altri argomenti della lezione e avvisi pratici: da scrivere dalla
-registrazione, quando sarà pubblicata.}
+\section{Avvisi pratici}
+\begin{itemize}
+  \item Il +1 del Lab~1 doveva servire a dare un feedback prima di Natale e ha funzionato: quasi tutti i gruppi hanno
+        consegnato entro il 1° dicembre, e quasi tutti nei limiti di pagine. Ma il docente ricontrollerà i report con
+        calma e non è sicuro che quest'anno il punto vada a tutti.
+  \item La politica vale per tutti i report: davanti a testo generato con l'AI il docente smette di leggere e il gruppo
+        viene chiamato a discutere il report all'orale. Usare l'AI va bene, anche per riformulare; ma il report va
+        almeno riletto, controllando che ciò che c'è scritto abbia senso.
+  \item Il report è firmato da tutto il gruppo: indicare chi ha scritto quale sezione non cambia nulla, tutti ne sono
+        responsabili. Un uso sciatto dell'AI danneggia anche i compagni di gruppo, e gli altri gruppi (``sono umano'':
+        un correttore stanco e arrabbiato legge peggio anche i report successivi).
+  \item Le immagini sfocate e gli screenshot di tabelle nel Lab~1 non saranno penalizzati; per la tesi e il resto
+        servono immagini di qualità e tabelle vere.
+  \item Appendice per far stare tutto? In quattro anni di corso le 10 pagine sono sempre bastate; il logbook è a parte.
+        Chi pensa che non bastino può scrivere al docente prima della consegna.
+\end{itemize}
+
+\section{Contenuti}
+
+\subsection{Il problema: report generati con l'AI}
+Molto testo era generato con l'AI per intero, compresi i commenti ai risultati, e questo rende la lettura e la
+correzione ``impossibili''. Il docente sottolinea che il Lab~1 era un'occasione a vantaggio degli studenti (fare
+qualcosa in pratica e ricevere un feedback) e che la sua impressione è che chi ha seguito in presenza abbia lavorato
+meglio. Per i lab valutati i report da leggere sono tre per gruppo: non vuole correggere testo generato (``altrimenti
+chiedo a un LLM di giudicarvi, e a quel punto restate a casa'').
+
+\subsection{Esempi di cattivo uso dell'AI}
+Gli esempi (screenshot anonimi, presi da report diversi e ``non scelti apposta'') hanno tratti in comune:
+\begin{itemize}
+  \item \textbf{più numeri che parole}: paragrafi che ripetono i valori della tabella (F1, tempi per epoca) senza dire
+        perché sono così. Per il batch size ci si aspetta l'intuizione: con batch piccoli un'epoca richiede più passi,
+        quindi più tempo, e la loss oscilla di più; servono un grafico delle oscillazioni e i tempi;
+  \item \textbf{dettagli irrilevanti}: l'intervallo interquartile di una feature riportato con quattro cifre, senza dire
+        come influisce sulle scelte (``perché me lo dici?'');
+  \item \textbf{numeri e concetti non spiegati}: una loss che parte da $10^5$ con feature non normalizzate, commentata
+        con una soglia ``logaritmo di 4'' mai introdotta, o con ``overflow'' mai trattati nel corso: forse corretti, ma
+        con un livello di competenza che ``urla'' AI. Il commento giusto era semplice: la loss è altissima, c'è qualcosa
+        che non va;
+  \item \textbf{parole vuote}: ``andamento erratico'', ``risultati onesti'', ``migliora solo sulla carta'', lunghe liste
+        verbose da cui non si capisce se il gruppo ha capito;
+  \item \textbf{risposte gonfiate}: alla domanda sull'overfitting basta dire che le curve non lo mostrano, ``punto''.
+\end{itemize}
+
+\subsection{Come presentare i risultati}
+\begin{itemize}
+  \item \textbf{Prima il messaggio}: chiedersi cosa si vuole comunicare e con quale livello di dettaglio. Se il messaggio
+        è ``il brute force ha precision più bassa delle altre classi, il resto funziona'', una tabella verbosa lo nasconde.
+  \item \textbf{Precisione adeguata}: due cifre bastano; meglio 97,8\% che 0,9781.
+  \item \textbf{Accorpare}: tre batch size con curve di training e validation occupano due righe di grafici; basta un
+        grafico con le sole curve di validation sovrapposte e una legenda chiara.
+  \item \textbf{Didascalie che spiegano}: non ``Loss'' o ``Confusion matrix'', ma cosa mostra e su quale partizione
+        (training, validation o test). Il \LaTeX{} spinge a scriverle; il docente lo consiglia anche per la tesi.
+  \item \textbf{Ogni figura si legge da sola}: guardandola si deve capire il messaggio, il testo poi aiuta.
+  \item \textbf{Piccole ma leggibili}: la pagina stampata si deve leggere senza zoom. Più si ingrandisce la figura, più
+        vanno ingranditi tick, etichette e legenda; l'ideale è una figura piccola con testo grande, che fa anche
+        risparmiare spazio.
+  \item \textbf{Grafico adatto al messaggio}: se il messaggio è che senza normalizzazione le feature con valori grandi
+        dominano l'input, va scelto un grafico in cui si veda (per esempio alcune feature a confronto, una tra 0 e 1,
+        un'altra tra mille e cinquantamila).
+  \item \textbf{Niente tabelle senza commento}: nove tabelle in fila o due confusion matrix senza una riga di testo
+        lasciano al lettore il lavoro di interpretazione, e quasi tutte le metriche sono comunque 0,9-qualcosa. Fanno
+        perdere punti. Il modello sono gli articoli scientifici: figure e tabelle, poi un commento che dice come
+        leggerle.
+  \item \textbf{Riferimenti ai run}: chiamare un run ``R9'' tre pagine dopo averlo introdotto non aiuta (``per me R9 è
+        Ronaldo al Real Madrid''); meglio dire di quale run si tratta, anche nel titolo della figura. Nella legenda va
+        ciò che serve a leggere il grafico (quale colore è quale configurazione), non l'epoca migliore.
+\end{itemize}
+
+\subsection{Cosa è piaciuto}
+\begin{itemize}
+  \item \textbf{Logbook con ipotesi vere}: ``mi aspetto che con questo learning rate esploda; invece va meglio del
+        previsto, quindi lo alzo ancora''. È lo scopo del logbook.
+  \item \textbf{Risultati negativi spiegati}: un gruppo si aspettava che la \textbf{weighted loss} aiutasse su un problema
+        sbilanciato, invece l'F1 è sceso. Spiegazione: pesi troppo diversi tra le classi, il modello predice la classe
+        rara più spesso, la recall sale ma i falsi positivi fanno scendere la precision. Un risultato inatteso, notato e
+        spiegato: ``è questo che mi interessa''. Anche un risultato negativo è un buon risultato se si capisce il perché.
+\end{itemize}
+
+\begin{sintesi}
+Usare l'AI va bene, ma il report è del gruppo: va riletto e deve dire \emph{perché} succede ciò che le tabelle mostrano.
+Per ogni figura e tabella: qual è il messaggio, è leggibile, è commentata? ``Combattiamo la stessa battaglia, non
+combattiamo l'uno contro l'altro.''
+\end{sintesi}
+
+\section{Domande aperte e punti da verificare}
+\begin{verifica}
+\begin{itemize}
+  \item ``L'anno scorso 78 del totale'': nella registrazione non è chiaro se sia una percentuale o un numero di studenti
+        che hanno ottenuto il +1.
+  \item Dopo il \rif{2026-12-02}{02/12} il corso riprende con questa lezione: nella settimana dal 7 al 13/12 e lunedì
+        14/12 non ci sono state lezioni di AI and Cybersecurity.
+  \item Gli ultimi secondi della registrazione (il docente esce dall'aula e risponde da remoto) sono incomprensibili.
+\end{itemize}
+\end{verifica}

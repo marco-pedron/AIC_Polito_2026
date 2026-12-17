@@ -1,0 +1,152 @@
+\chapter{Lab 4 -- NLP: sessioni SSH malevole e modelli linguistici}
+\label{cap:lab4}
+
+\begin{nota}[Fonti e limiti di questo capitolo]
+Testo del laboratorio ``\emph{Project 4: Natural Language Processing -- Study malicious SSH sessions with Language
+Models}'' pubblicato sul portale; teoria dalle lezioni del \rif{2026-11-25}{25/11} e del \rif{2026-11-30}{30/11};
+presentazione del lab in aula il \rif{2026-12-02}{02/12}. La consegna è \textbf{parafrasata}; per i dettagli fa fede il
+testo originale. Il lab è valutato: qui \textbf{non} ci sono soluzioni, codice, numeri o scelte di un gruppo.
+\end{nota}
+
+\section{Contesto e obiettivi}
+Un \textbf{honeypot} (Cowrie) simula una shell dopo il login e registra cosa fa l'attaccante. Ogni sessione è una
+sequenza di parole Bash/SSH (comandi, flag, parametri, separatori) e nei dati etichettati ogni parola ha una
+\textbf{tattica MITRE ATT\&CK}, l'obiettivo di alto livello di quella parte della sessione (per esempio
+\emph{execution}, \emph{discovery}, \emph{persistence}). Si costruisce un sistema di \textbf{token classification} che
+predice la tattica di ogni parola, come nel named entity recognition del notebook \code{02\_Named\_Entity}
+(cap.~\ref{cap:pretrained}), e lo si usa per esplorare sessioni non etichettate. La progressione:
+\begin{itemize}
+  \item \textbf{dati e tokenizzazione}: label e sessioni, tokenizer di un modello linguistico e di un modello di codice,
+        gestione degli input lunghi;
+  \item \textbf{addestramento}: BERT pre-addestrato, la stessa architettura addestrata da zero, un modello pre-addestrato
+        su codice; quanto conta aggiornare meno layer;
+  \item \textbf{analisi di sicurezza}: tattiche predette e sequenze ricorrenti di tattiche (\emph{fingerprint}) nel
+        tempo.
+\end{itemize}
+\textbf{Domanda centrale}: quando il pre-training aiuta a classificare l'intento dei comandi SSH, e quanto possono dire
+le predizioni a un analista sul comportamento degli attaccanti?
+
+\begin{nota}[Uso degli assistenti AI]
+Il testo permette gli assistenti AI per implementare modelli, scrivere cicli di training e fare debug. Il gruppo resta
+responsabile di capire, controllare e validare il codice, in particolare l'allineamento tra parole, token e label, e
+deve saperlo spiegare e correggere: la capacità può essere verificata all'esame. Ipotesi, decisioni e interpretazione
+devono venire dai propri esperimenti. Sullo stesso tema, il feedback sui report del Lab~1 (\rif{2026-12-15}{15/12} e
+\rif{2026-12-16}{16/12}).
+\end{nota}
+
+\section{Dataset}
+\begin{itemize}
+  \item \code{train.json} (251 sessioni) e \code{test.json} (108 sessioni): per ogni sessione la stringa e la lista
+        delle tattiche, una per parola.
+  \item \code{cyberlab.csv}: sessioni \textbf{non etichettate} per l'inferenza, con timestamp e paese.
+\end{itemize}
+Una \textbf{parola} è ciò che restituisce \code{session.split()}: una convenzione del dataset, non un parser Bash. Il
+numero e l'ordine delle parole devono coincidere con le label; il tokenizer può poi spezzare una parola in più token.
+Il validation set si ricava da \code{train.json} dividendo \textbf{per sessione}, e serve per tutte le scelte; il test
+si usa solo nella valutazione finale (Task~3E).
+
+\begin{attenzione}[i dati sono veri]
+Le sessioni contengono comandi e script reali e potenzialmente malevoli: si trattano come dati. Non si eseguono
+comandi, non si scaricano payload, non si lanciano script.
+\end{attenzione}
+
+\section{Consegna (parafrasi)}
+Regole comuni: report di massimo 10 pagine, notebook eseguito (\code{.ipynb} + HTML), logbook obbligatorio con una
+riga per ogni run di training, compresi quelli falliti, con l'ipotesi scritta prima. \textbf{Budget di circa 12 run}
+(indicativamente 3 per BERT, 2 per il confronto da zero, 3 per UniXcoder, 4 per il congelamento); esplorazione dei dati,
+misure sui tokenizer e inferenza senza training non contano come run. Per ogni run vanno registrati dispositivo, tempo
+di training ed epoche.
+
+\begin{description}[style=nextline,leftmargin=1.2em]
+\item[Task 1 -- Sessioni e label (nessun run)]
+  Contare sessioni, parole e tattiche; grafico delle parole per tattica in training e test ed ECDF delle parole per
+  sessione; controllo dell'allineamento parole/label. Il caso di \code{echo}: con quali tattiche compare, con un esempio
+  di \emph{persistence} e uno di \emph{execution}; perché lo stesso comando può avere label diverse nel contesto e cosa
+  implica per un classificatore che guarda solo la parola. Come sbilanciamento, tattiche rare e lunghezze influiscono
+  su split e metriche, e come trattare label assenti da una partizione.
+\item[Task 2 -- Tokenizzazione e perdita di informazione (nessun run)]
+  Confronto tra i tokenizer di \code{bert-base-uncased} (modello linguistico generale) e
+  \code{microsoft/\allowbreak unixcoder-base} (pre-addestrato su codice e linguaggio naturale): come spezzano alcuni comandi
+  (\code{cat}, \code{chpasswd}, \code{crontab}, \code{busybox}\ldots); token per sessione e per parola, sessioni oltre
+  i 512 token, token sconosciuti. Poi l'effetto di troncare le parole più lunghe di 30 caratteri, e la scelta motivata di
+  una politica sulla lunghezza delle parole con un massimo di 512 token per sequenza, dicendo quali parole restano
+  escluse e cosa rappresentano quindi i risultati.
+\item[Task 3 -- Classificatori di tattiche]
+  Protocollo comune: politica di allineamento delle label sui token (mascheramento di token speciali e padding),
+  verificata su un esempio con una parola spezzata; in valutazione si usa la predizione del \textbf{primo token} di ogni
+  parola. Metriche a livello di parola sul validation: accuracy, precision, recall e F1 macro, F1 e supporto per tattica,
+  \textbf{session fidelity} (frazione di parole corrette per sessione, mediata sulle sessioni) e \textbf{coverage}
+  (frazione di parole mantenute).
+  \begin{itemize}
+    \item \textbf{3A}: fine-tuning di \code{bert-base-uncased} con testa di token classification, iperparametri motivati;
+          accuracy e macro-F1 raccontano la stessa storia? Analisi degli errori su una sessione.
+    \item \textbf{3B}: stessa architettura con pesi casuali, tutto il resto fisso; prima del training, previsione su
+          come andrà e perché.
+    \item \textbf{3C}: fine-tuning di \code{microsoft/\allowbreak unixcoder-base} con il suo tokenizer; il confronto può separare
+          l'effetto del corpus di pre-training da tokenizer, architettura e training?
+    \item \textbf{3D}: sul miglior modello pre-addestrato, fine-tuning completo contro (i) solo gli ultimi due layer
+          dell'encoder e la testa, (ii) solo la testa; parametri addestrabili, tempo, metriche; verificare quali
+          parametri ricevono davvero i gradienti.
+    \item \textbf{3E}: scelta di una configurazione sul validation con un criterio dichiarato, \textbf{poi} valutazione
+          sul test; discussione dell'incertezza (test piccolo, tattiche rare, troncamento, sessioni simili).
+  \end{itemize}
+\item[Task 4 -- Dalle predizioni all'analisi di sicurezza]
+  Applicare il modello scelto a \code{cyberlab.csv}, riportando la coverage. (1) \textbf{Comandi nel contesto}: per
+  \code{cat}, \code{grep}, \code{echo} e \code{rm}, frequenza di ogni tattica predetta ed esempi da valutare: la
+  predizione è plausibile? (2) \textbf{Fingerprint nel tempo}: la sequenza ordinata delle tattiche predette di una
+  sessione; ID in ordine di prima apparizione, conteggi giornalieri, grafico data contro ID. (3) Quali fingerprint
+  ricorrono o hanno picchi, cosa può suggerire un picco e quali altre prove servirebbero per parlare di campagna.
+  Le predizioni su dati non etichettati sono \textbf{ipotesi}, non tattiche accertate.
+\end{description}
+
+\section{Teoria coinvolta}
+\begin{itemize}
+  \item Token, tokenizer subword, \code{word\_ids}, troncamento e padding, attention mask: cap.~\ref{cap:pretrained} e
+        lezione del \rif{2026-11-30}{30/11}.
+  \item Pre-training (MLM per BERT), fine-tuning completo ed encoder congelato, shortcut, NER e allineamento delle label
+        con $-100$: cap.~\ref{cap:pretrained}.
+  \item Encoder del Transformer, self-attention, contesto di 512 token: cap.~\ref{cap:transformer}.
+  \item Dati di sicurezza raccolti da sensori (darknet, honeypot) e modelli linguistici su sequenze di eventi:
+        cap.~\ref{cap:darkvec}.
+  \item Metriche per classi sbilanciate, macro-F1, learning curve: cap.~\ref{cap:addestramento}.
+\end{itemize}
+
+\section{Metodo generale}
+\begin{enumerate}
+  \item \textbf{Guardare i dati prima di addestrare}: lunghezze, tattiche rare, comandi ambigui come \code{echo}.
+  \item \textbf{Allineamento verificato a mano} su un esempio con una parola spezzata, prima di interpretare qualunque
+        risultato.
+  \item \textbf{Stesso protocollo per tutti i modelli}: stessa valutazione a livello di parola, stessa politica sulla
+        lunghezza, seed fissati; le differenze inevitabili (tokenizer, architettura) vanno dichiarate.
+  \item \textbf{Una modifica per run}, con l'ipotesi scritta prima; i run falliti restano nel logbook.
+  \item \textbf{Validation per scegliere, test una volta sola}, dopo aver congelato le scelte.
+  \item \textbf{Prudenza nelle conclusioni}: con pochi dati e tattiche rare, piccole differenze possono essere rumore.
+\end{enumerate}
+
+\section{Insidie tipiche}
+\begin{attenzione}[errori da evitare]
+\begin{itemize}
+  \item Caricare un nuovo modello senza ricaricare il \textbf{suo} tokenizer (\rif{2026-11-30}{30/11}).
+  \item Label disallineate: numero di parole diverso dal numero di label, token speciali o padding non mascherati,
+        metriche calcolate per token invece che per parola.
+  \item Dividere training e validation per parola o per token invece che per sessione.
+  \item Scegliere modello o iperparametri guardando il test.
+  \item Troncare in silenzio: le parole oltre i 512 token non hanno predizione e vanno escluse e dichiarate (coverage).
+  \item Confrontare tempi di training ottenuti su dispositivi o sessioni Colab diversi come se fossero comparabili.
+  \item Credere di aver congelato l'encoder senza controllare quali parametri hanno \code{requires\_grad}.
+  \item Leggere le predizioni su \code{cyberlab.csv} come tattiche vere o un picco di fingerprint come una campagna
+        accertata.
+\end{itemize}
+\end{attenzione}
+
+\section{Checklist}
+\begin{itemize}
+  \item[$\square$] Statistiche di sessioni, parole e tattiche; ECDF; controllo dell'allineamento; il caso \code{echo}.
+  \item[$\square$] Confronto dei tokenizer, sessioni oltre 512 token, politica sulla lunghezza motivata, parole escluse.
+  \item[$\square$] Politica di allineamento verificata; metriche per parola, per tattica, session fidelity e coverage.
+  \item[$\square$] BERT pre-addestrato, da zero e UniXcoder con protocollo comune; previsioni scritte prima dei run.
+  \item[$\square$] Congelamento: parametri addestrabili, tempo, metriche, dispositivo.
+  \item[$\square$] Scelta sul validation con criterio dichiarato, poi test; incertezza discussa.
+  \item[$\square$] Comandi nel contesto e grafico delle fingerprint, con i limiti dell'interpretazione.
+  \item[$\square$] Logbook entro il budget di circa 12 run; checklist generale del cap.~\ref{cap:lab-report}.
+\end{itemize}
